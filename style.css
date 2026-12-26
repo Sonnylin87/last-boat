@@ -83,3 +83,12 @@ button{font:inherit;color:var(--t);background:#cfe8e314;border:1px solid var(--l
 #vit .st.pep i{background:#ff9a3c}#pep{margin-left:72px;font-size:13px;color:#ffb36b;display:flex;align-items:center;gap:5px}#pep:empty{display:none}#pep .i{width:14px;height:14px}
 
 .co [data-cp]{margin:0 10px 0 0}
+.mods{display:flex;gap:5px;margin:9px 0 7px}.card .mods button{flex:1;min-width:0;height:52px;padding:3px 2px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;background:#0c1517;border:1px solid var(--l2);overflow:hidden}.card .mods button.has{background:#16282a}.card .mods button.on{border-color:var(--y)}.mods img{height:29px;max-width:100%;object-fit:contain}.mods i{font-style:normal;color:var(--d);font-size:19px;line-height:29px}.card .mods small{color:var(--s);filter:none;font-size:11px;line-height:1.2}
+.mopt{border-top:1px solid var(--l2);padding-top:7px;margin-bottom:7px}.mopt p{margin:0 0 6px}.card .mopt button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin:0 0 5px}.mopt img{width:38px;height:28px;object-fit:contain}.card .mopt small{display:block;color:var(--s);filter:none;font-size:12px}.it em .mk{font-style:normal;color:var(--y)}
+
+/* 背包打開時，訊息移到左下角，不擋住物品說明 */
+#bagp.on~#toast,body:has(#bagp.on) #toast{left:24px;bottom:24px;transform:none;justify-items:start}
+
+/* 主視覺（Gemini 畫）：載入畫面和主選單 */
+#load{background:linear-gradient(#0a1315b0,#0a131540 45%,#0a1315d9),url(assets/art/pier.webp) 70% 50%/cover #0a1315}#load h1{text-shadow:0 4px 40px #000}
+#base{background:linear-gradient(100deg,#081012e0 0,#08101280 38%,#08101226 72%,#08101240),url(assets/art/pier.webp) 75% 60%/cover #0a1315}

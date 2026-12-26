@@ -22,8 +22,8 @@ export class Sfx {
   }
   noise(d, v, f, type = 'bandpass', q = 1, p = null, ref, dl = 0, f2, a = 0) { if (!this.c) return; const c = this.c, [o, k] = this.out(p, ref); if (v * k < .002) return; const t = c.currentTime + dl, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d); b.Q.value = q; if (a) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * k, t + a); } else g.gain.setValueAtTime(v * k, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b); b.connect(g); g.connect(o); s.start(t, Math.random() * 1.2, d + .05); }
   tone(f, d, v, type = 'sine', p = null, a = .004, f2, dl = 0) { if (!this.c) return; const c = this.c, [o, k] = this.out(p), t = c.currentTime + dl, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (f2) s.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * k, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(g); g.connect(o); s.start(t); s.stop(t + d + .05); }
-  shot(k, p) { // 自己開槍加上機件聲和彈殼落地
-    if (!this.c) return; const L = LV[k] * (this.gv ?? 1); this.play(k, L * 1.15, p, 28, 1, 0, .5); if (p) return;
+  shot(k, p, q) { // 自己開槍加上機件聲和彈殼落地；q＝裝了消音器
+    if (!this.c) return; const L = LV[k] * (this.gv ?? 1); if (q) { this.play(k, L * .2, p, 7, 1.35, 0, .05); this.noise(.09, .3 * (this.gv ?? 1), 700, 'lowpass', .8, p, 7, 0, 220); } else this.play(k, L * 1.15, p, 28, 1, 0, .5); if (p) return;
     for (const [t, q, e] of MECH[k] || []) this.click(q, e * (this.gv ?? 1), t); if (k !== 'sniper') this.play(k === 'shotgun' ? 'hull' : 'shell', .05, null, 10, 1, .42 + Math.random() * .15);
   }
   step(p, v = 1, m = 0) { // 使用者要求腳步要柔和：波形本身就悶，這裡只控制大小
@@ -49,5 +49,10 @@ export class Sfx {
   }
   hurt() { this.noise(.12, .4, 420, 'lowpass'); this.tone(110, .15, .3, 'sine', null, .002, 60); } imp(p) { this.play('wall', .34, p, 7); } whiz(p) { this.noise(.012, .2, 3800, 'lowpass', .6, p, 6, 0, 900, .001); this.noise(.16, .1, 2600, 'bandpass', 3, p, 5, .006, 700, .01); }
   found(r) { const n = [[520], [620], [700, 940], [740, 988, 1175], [784, 988, 1175, 1568], [523, 784, 1047, 1319, 1568, 2093]][r]; n.forEach((f, i) => this.tone(f, r > 3 ? .7 : .25, .07 + r * .012, 'triangle', null, .004, 0, i * (r > 3 ? .1 : .06))); }
+  lid(k, p) { // 開箱：soft 塑膠／紙、metal 鐵櫃、latch 扣環、wood 木頭、glass 玻璃、heavy 保險箱
+    if (!this.c) return; const n = (d, v, f, dl, f2, q = 1.2) => this.noise(d, v, f, 'bandpass', q, p, 8, dl, f2), c = (f, v, dl) => this.click(f, v, dl, p);
+    if (k === 'soft') { n(.12, .1, 900, 0, 1500); n(.22, .06, 600, .12, 1100); } else if (k === 'metal') { c(1500, .2, 0); n(.34, .07, 1300, .06, 2300, 5); c(700, .14, .42); } else if (k === 'latch') { c(2300, .2, 0); c(2000, .2, .09); n(.26, .08, 700, .16, 1200); c(600, .12, .46); }
+    else if (k === 'wood') { n(.34, .1, 420, 0, 760, 4); this.tone(150, .09, .12, 'sine', p, .002, 90, .34); } else if (k === 'glass') { c(3000, .14, 0); n(.3, .035, 3200, .05, 4200, 4); } else { c(900, .24, 0); c(700, .24, .13); this.tone(95, .2, .22, 'sine', p, .003, 55, .2); n(.6, .07, 300, .25, 520, 3); }
+  }
   search() { this.noise(.13, .05, 1200 + Math.random() * 1500, 'bandpass', 1.5); } alarm() { for (let i = 0; i < 3; i++) this.tone(i % 2 ? 620 : 820, .28, .1, 'square', null, .01, 0, i * .3); } win() { [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, .9, .1, 'triangle', null, .01, 0, i * .13)); } lose() { [330, 262, 196, 131].forEach((f, i) => this.tone(f, 1, .1, 'triangle', null, .01, 0, i * .25)); } heart() { this.tone(58, .13, .35, 'sine', null, .005, 40); this.tone(52, .13, .25, 'sine', null, .005, 38, .2); }
 }

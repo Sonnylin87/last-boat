@@ -34,6 +34,13 @@ export const ITEMS = {
   sea: { n: '海獅 霰彈槍', w: 4, h: 1, v: 4200, r: 1, buy: 7000, slot: 'main', gun: { ammo: 'a12', dmg: 13, pel: 9, rpm: 85, mag: 7, rl: 3, hip: .05, ads: .034, rec: .05, rng: 10, pen: .2, fov: 58, k: 'shotgun' } },
   needle: { n: '長針 精準步槍', w: 5, h: 2, v: 15500, r: 3, buy: 26000, slot: 'main', gun: { ammo: 'a762', dmg: 78, rpm: 130, mag: 10, rl: 2.9, hip: .06, ads: .0006, rec: .05, rng: 100, pen: .9, fov: 18, k: 'dmr' } },
   horn: { n: '霧笛 狙擊槍', w: 5, h: 2, v: 29000, r: 4, buy: 48000, slot: 'main', d: '爆頭一槍倒地', gun: { ammo: 'a762', dmg: 165, rpm: 42, mag: 5, rl: 3.5, hip: .1, ads: .0001, rec: .085, rng: 160, pen: 1, fov: 11, k: 'sniper', hs: 1 } },
+  // 改槍配件：mod.s 裝在哪一格、g 哪些槍能用；其他是倍率（rec 後座、hip/ads 散布、mag 彈匣、rl 換彈時間、adsT 舉槍速度、loud 槍聲傳多遠）
+  sup: { n: '消音器', w: 2, h: 1, v: 6400, r: 3, buy: 10500, d: '敵人幾乎聽不到槍聲，傷害略減', mod: { s: 'muz', g: ['p9', 'bee', 'k4', 'needle', 'horn'], loud: .35, dmg: .95, quiet: 1 } },
+  brake: { n: '補償器', w: 1, h: 1, v: 2600, r: 2, buy: 4300, d: '後座力 -24%', mod: { s: 'muz', g: ['bee', 'k4', 'needle', 'horn'], rec: .76 } }, choke: { n: '霰彈縮喉', w: 1, h: 1, v: 1800, r: 1, buy: 3000, d: '彈丸更集中，打得更遠', mod: { s: 'muz', g: ['sea'], hip: .7, ads: .68, rng: 1.4 } },
+  holo: { n: '全息瞄具', w: 1, h: 1, v: 2800, r: 2, buy: 4600, d: '舉槍快 30%，瞄準更準', mod: { s: 'opt', g: ['bee', 'k4', 'sea'], ads: .75, adsT: 1.3, holo: 1 } }, x4: { n: '四倍鏡', w: 2, h: 1, v: 5200, r: 3, buy: 8600, d: '四倍放大，舉槍較慢', mod: { s: 'opt', g: ['bee', 'k4', 'sea'], ads: .4, adsT: 1.2, fovT: 20, zoom: 1 } },
+  exmag: { n: '加長彈匣', w: 1, h: 2, v: 2400, r: 2, buy: 4000, d: '彈匣容量 +50%，換彈略慢', mod: { s: 'mag', g: ['p9', 'bee', 'k4', 'needle', 'horn'], mag: 1.5, rl: 1.08 } }, fmag: { n: '快拔彈匣', w: 1, h: 1, v: 1500, r: 1, buy: 2500, d: '換彈快 30%', mod: { s: 'mag', g: ['p9', 'bee', 'k4', 'needle', 'horn'], rl: .7 } }, drum: { n: '大彈鼓', w: 2, h: 2, v: 12500, r: 4, buy: 21000, d: '彈匣容量 2.5 倍，換彈和舉槍變慢', mod: { s: 'mag', g: ['bee', 'k4'], mag: 2.5, rl: 1.45, adsT: .8 } },
+  vgrip: { n: '垂直握把', w: 1, h: 1, v: 1300, r: 1, buy: 2200, d: '後座力 -16%', mod: { s: 'grip', g: ['bee', 'k4'], rec: .84 } }, agrip: { n: '斜角握把', w: 1, h: 1, v: 1600, r: 1, buy: 2700, d: '舉槍快 20%，腰射更準', mod: { s: 'grip', g: ['bee', 'k4'], hip: .82, adsT: 1.2, rec: .95 } },
+  laser: { n: '雷射指示器', w: 1, h: 1, v: 2000, r: 2, buy: 3300, d: '腰射散布 -38%，會看到紅點', mod: { s: 'side', g: ['p9', 'bee', 'k4', 'sea', 'needle', 'horn'], hip: .62, laser: 1 } },
   // 裝備
   ar1: { n: '輕型防彈衣', w: 2, h: 2, v: 1500, r: 1, buy: 2500, slot: 'armor', dur: 50 }, ar2: { n: '戰術背心', w: 2, h: 3, v: 5200, r: 2, buy: 8500, slot: 'armor', dur: 85 }, ar3: { n: '重型陶瓷甲', w: 3, h: 3, v: 14500, r: 4, buy: 24000, slot: 'armor', dur: 130 },
   he1: { n: '工地安全帽', w: 2, h: 2, v: 700, r: 0, buy: 1200, slot: 'helm', red: .25 }, he2: { n: '戰術頭盔', w: 2, h: 2, v: 4600, r: 2, buy: 7600, slot: 'helm', red: .5 },
@@ -45,27 +52,29 @@ export const GRADE = [null, { x: 1, pe: 0, m: 1, r: 0 }, { x: 1.15, pe: .12, m: 
 export const AMMO = ['a9', 'a12', 'a556', 'a762'], grades = (id) => [id, id + '_2', id + '_3', id + '_4'];
 for (const id of AMMO) { const b = ITEMS[id], n = b.n; for (const lv of [4, 3, 2, 1]) { const g = GRADE[lv], d = { ...b, n: `${lv}級${n}`, lv, cal: id, ic: id, r: g.r, v: Math.round(b.v * g.m), buy: Math.round(b.buy * g.m), d: `傷害 ×${g.x}${g.pe ? `，穿甲 +${g.pe * 100}%` : ''}` }; ITEMS[grades(id)[lv - 1]] = d; } }
 export const GUNS = ['main', 'main2', 'side']; // 數字鍵 1、2、4（3 是刀）
+export const MSLOT = { muz: '槍口', opt: '瞄具', mag: '彈匣', grip: '握把', side: '側掛' }, MODIDS = Object.keys(ITEMS).filter((k) => ITEMS[k].mod), modFits = (gid, mid) => !!ITEMS[mid]?.mod?.g.includes(gid), modSlots = (gid) => Object.keys(MSLOT).filter((s) => MODIDS.some((m) => ITEMS[m].mod.s === s && modFits(gid, m)));
 export const SLOTS = { main: '主武器 1', side: '手槍', main2: '主武器 2', helm: '頭盔', armor: '護甲', bag: '背包' };
-export const SHOP = [['武器', ['p9', 'bee', 'sea', 'k4', 'needle', 'horn']], ['彈藥', AMMO.flatMap(grades)], ['防具與背包', ['ar1', 'ar2', 'ar3', 'he1', 'he2', 'bg1', 'bg2', 'bg3']], ['醫療', ['bandage', 'medkit', 'plate', 'pep']]];
+export const SHOP = [['武器', ['p9', 'bee', 'sea', 'k4', 'needle', 'horn']], ['改槍配件', ['sup', 'brake', 'choke', 'holo', 'x4', 'exmag', 'fmag', 'drum', 'vgrip', 'agrip', 'laser']], ['彈藥', AMMO.flatMap(grades)], ['防具與背包', ['ar1', 'ar2', 'ar3', 'he1', 'he2', 'bg1', 'bg2', 'bg3']], ['醫療', ['bandage', 'medkit', 'plate', 'pep']]];
 export const BUYN = {}; for (const [id, n] of [['a9', 60], ['a556', 60], ['a12', 14], ['a762', 20]]) for (const q of grades(id)) BUYN[q] = n;
+const modl = (k) => [['brake', 1.6], ['choke', 1], ['holo', 1.6], ['x4', .9], ['exmag', 1.5], ['fmag', 1.5], ['drum', .35], ['vgrip', 1.8], ['agrip', 1.5], ['laser', 1.5], ['sup', .8]].map(([id, w]) => [id, w * k]);
 const junk = [['screw', 9], ['tape', 9], ['can', 9], ['bulb', 7], ['rope', 6]], tools = [['wrench', 8], ['drill', 6], ['battery', 5], ['radio', 4]], ammo = [['a9', 8], ['a556', 6], ['a12', 4], ['a762', 2]].flatMap(([id, w]) => grades(id).map((q, i) => [q, w * [.62, .25, .1, .03][i]])), med = [['bandage', 9], ['medkit', 4], ['plate', 5], ['pep', 5]];
 // 容器：n 名稱、g 格子、c 件數、t 每件搜索秒數、l 掉落表 [物品, 權重]
 export const BOX = {
-  crate: { n: '武器箱', g: [6, 4], c: [2, 4], l: [...ammo, ['p9', 4], ['bee', 3], ['sea', 3], ['k4', 1.6], ['needle', .5], ['horn', .2], ['plate', 4], ['ar1', 2], ['he2', 1], ['ar2', .8]] },
-  tool: { n: '工具櫃', g: [4, 4], c: [2, 4], l: [...junk, ...tools, ['ram', 1.2], ['compass', .5], ['lamp', 4], ['engine', 1.6]] },
+  crate: { n: '武器箱', g: [6, 4], c: [2, 4], l: [...ammo, ['p9', 4], ['bee', 3], ['sea', 3], ['k4', 1.6], ['needle', .5], ['horn', .2], ['plate', 4], ['ar1', 2], ['he2', 1], ['ar2', .8], ...modl(1)] },
+  tool: { n: '工具櫃', g: [4, 4], c: [2, 4], l: [...junk, ...tools, ['ram', 1.2], ['compass', .5], ['lamp', 4], ['engine', 1.6], ...modl(.35)] },
   safe: { n: '保險箱', g: [4, 3], c: [2, 3], l: [['manifest', 8], ['watch', 6], ['compass', 5], ['drive', 4], ['gold', 3.2], ['jade', 1.8], ['camera', 6], ['blueprint', .8], ['star', .28], ['keycard', 1.5], ['coin', 6], ['pearl', 2.4], ['ring', 1], ['crown', .12]] },
   desk: { n: '辦公桌', g: [4, 3], c: [1, 3], l: [['coffee', 8], ['manifest', 5], ['tape', 6], ['ram', 3], ['camera', 2], ['bandage', 4], ['watch', .7], ['keycard', 1], ['radio', 3], ['lighter', 5], ['coin', 2]] },
   carton: { n: '紙箱', g: [4, 3], c: [1, 3], l: [...junk, ['coffee', 4], ['whisky', 1.5], ['bandage', 3], ['drill', 2], ['bg1', .8], ['toy', 1.5], ['umbrella', 3]] },
-  chest: { n: '走私木箱', g: [5, 4], c: [2, 4], l: [['whisky', 7], ['camera', 5], ['coffee', 6], ['manifest', 5], ['compass', 2.4], ['gpu', 2.4], ['gold', .9], ['jade', .6], ['bg2', 1], ['spyglass', 3], ['chart', 1.8], ['lamp', 4], ['teapot', 2], ['dagger', .5], ['wheel', .9]] },
+  chest: { n: '走私木箱', g: [5, 4], c: [2, 4], l: [['whisky', 7], ['camera', 5], ['coffee', 6], ['manifest', 5], ['compass', 2.4], ['gpu', 2.4], ['gold', .9], ['jade', .6], ['bg2', 1], ['spyglass', 3], ['chart', 1.8], ['lamp', 4], ['teapot', 2], ['dagger', .5], ['wheel', .9], ...modl(.25)] },
   med: { n: '急救箱', g: [4, 2], c: [2, 3], l: med }, server: { n: '伺服器機櫃', g: [5, 4], c: [3, 4], l: [['ram', 8], ['gpu', 6], ['drive', 6], ['blueprint', 1.6], ['core', .5], ['chip', 6]] },
   // 2026-12-26 新容器（位置在 spots.js，由 tools/tests 的 spots 情境算出來）
   trash: { n: '垃圾桶', g: [4, 4], c: [1, 3], l: [...junk, ['umbrella', 7], ['lighter', 2.5], ['toy', 1.4], ['bandage', 3], ['coin', .8], ['ring', .08]] },
-  locker: { n: '置物櫃', g: [4, 5], c: [1, 4], l: [['umbrella', 6], ['lighter', 6], ['coffee', 5], ['radio', 4], ['bandage', 5], ['pep', 4], ['p9', 2], ['ar1', 1.5], ['he1', 2], ['bg1', 2], ['watch', 1], ['satphone', 1.5], ['keycard', .5]] },
+  locker: { n: '置物櫃', g: [4, 5], c: [1, 4], l: [['umbrella', 6], ['lighter', 6], ['coffee', 5], ['radio', 4], ['bandage', 5], ['pep', 4], ['p9', 2], ['ar1', 1.5], ['he1', 2], ['bg1', 2], ['watch', 1], ['satphone', 1.5], ['keycard', .5], ...modl(.3)] },
   file: { n: '檔案櫃', g: [5, 3], c: [1, 3], l: [['manifest', 9], ['tape', 6], ['coffee', 4], ['coin', 3], ['chart', 2.4], ['drive', 1.4], ['keycard', 1.4], ['blueprint', .5]] },
   fridge: { n: '冰箱', g: [4, 5], c: [2, 4], l: [['can', 12], ['coffee', 7], ['whisky', 5], ['pep', 6], ['bandage', 2], ['pearl', .5]] },
   cooler: { n: '保冷箱', g: [4, 3], c: [1, 3], l: [['can', 11], ['whisky', 5], ['rope', 5], ['pep', 4], ['pearl', 1.8], ['gold', .5]] },
   suit: { n: '行李箱', g: [5, 4], c: [2, 4], l: [['umbrella', 5], ['lighter', 6], ['camera', 5], ['toy', 4], ['whisky', 5], ['watch', 2.6], ['coin', 4], ['teapot', 2.4], ['pearl', 1.4], ['ring', .5], ['violin', .35], ['dagger', .4]] },
-  mil: { n: '軍規氣密箱', g: [6, 4], c: [2, 4], l: [['satphone', 7], ['chip', 5], ['radio', 6], ['plate', 6], ['medkit', 4], ['a556_3', 2.4], ['a762_3', 1.6], ['a9_3', 2.4], ['drive', 2.4], ['ar2', 1.6], ['he2', 1.8], ['k4', 1.2], ['needle', .5], ['horn', .25], ['blueprint', .9], ['ar3', .3]] },
+  mil: { n: '軍規氣密箱', g: [6, 4], c: [2, 4], l: [['satphone', 7], ['chip', 5], ['radio', 6], ['plate', 6], ['medkit', 4], ['a556_3', 2.4], ['a762_3', 1.6], ['a9_3', 2.4], ['drive', 2.4], ['ar2', 1.6], ['he2', 1.8], ['k4', 1.2], ['needle', .5], ['horn', .25], ['blueprint', .9], ['ar3', .3], ...modl(1.1)] },
   jewel: { n: '珠寶櫃', g: [4, 3], c: [2, 3], l: [['coin', 9], ['lighter', 5], ['watch', 6], ['pearl', 4.5], ['ring', 2.2], ['jade', 1.4], ['dagger', 1.1], ['crown', .22], ['star', .3]] },
   art: { n: '藝術品木箱', g: [7, 5], c: [1, 2], l: [['clock', 8], ['tv', 8], ['teapot', 7], ['wheel', 6], ['bust', 4], ['horse', 3.4], ['vase', 3.2], ['violin', 1.3], ['mask', 1], ['painting', .4]] },
   vault: { n: '大金庫', g: [7, 6], c: [3, 4], l: [['gold', 8], ['manifest', 5], ['drive', 5], ['coin', 6], ['ring', 2.6], ['jade', 2.4], ['mask', 1.2], ['vase', 1.6], ['crown', .4], ['goldbox', .35], ['painting', .35], ['star', .5], ['keycard', 2]] },

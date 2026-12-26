@@ -1,6 +1,6 @@
 // 存檔與裝備規則
 import { ITEMS, UPG, TASKS } from './data.js';
-import { mk, grid, add, del, D, fits, tidy, stow, take, count } from './grid.js';
+import { mk, grid, add, del, D, fits, tidy, stow, take, count, modKey } from './grid.js';
 const KEY = 'lastboat1';
 export let S = null;
 const fresh = () => { const s = { v: 1, hero: 'wind', map: 'harbor', money: 12000, stash: grid(10, 10), eq: { main: null, main2: null, side: null, helm: null, armor: null, bag: null }, bag: grid(4, 2), safe: grid(2, 1), up: { stash: 0, safe: 0, hand: 0, body: 0 }, prog: {}, done: {}, stat: { raid: 0, out: 0, kill: 0, best: 0 }, opt: { sens: 1, vol: .8, q: '' } };
@@ -21,13 +21,13 @@ export function give(id, n) { const st = ITEMS[id].stack || 1; let lost = 0; whi
 // 修護甲的價錢：全壞修到滿是新品半價，修好再賣不會賺
 export const fixCost = (it) => { const d = ITEMS[it.id]; return d.dur && it.dur < d.dur ? Math.max(10, Math.ceil(d.buy * .5 * (1 - it.dur / d.dur) / 10) * 10) : 0; };
 // 出擊時記下配裝（只記買得到的），下次可以一鍵買齊
-export function remember() { const eq = {}, it = {}; for (const k in S.eq) if (S.eq[k]) eq[k] = S.eq[k].id; if (!eq.main && !eq.main2 && !eq.side) return; for (const i of [...S.bag.items, ...S.safe.items]) if (D(i).buy && !D(i).slot) it[i.id] = (it[i.id] || 0) + i.n; S.last = { eq, it }; }
+export function remember() { const eq = {}, it = {}; for (const k in S.eq) if (S.eq[k]) eq[k] = S.eq[k].id; if (!eq.main && !eq.main2 && !eq.side) return; for (const i of [...S.bag.items, ...S.safe.items]) if (D(i).buy && !D(i).slot && !D(i).mod) it[i.id] = (it[i.id] || 0) + i.n; S.last = { eq, it }; }
 // 在存檔的複本上補齊缺的：先用倉庫裡的，不夠才買。next 是補完的存檔，還沒套用
 export function refit() {
   if (!S.last) return null; const old = S; S = JSON.parse(JSON.stringify(S)); let cost = 0, full = false; const list = [], { eq, it } = S.last;
   for (const k of ['bag', 'main', 'main2', 'side', 'helm', 'armor']) {
     const id = eq[k], d = ITEMS[id]; if (!id || S.eq[k]) continue;
-    let t = S.stash.items.filter((i) => i.id === id && (!d.dur || i.dur >= d.dur * .6)).sort((a, b) => (b.dur || b.mag || 0) - (a.dur || a.mag || 0))[0];
+    let t = S.stash.items.filter((i) => i.id === id && (!d.dur || i.dur >= d.dur * .6)).sort((a, b) => (b.dur || b.mag || 0) - (a.dur || a.mag || 0) + (modKey(b).length - modKey(a).length) * 9)[0];
     if (t) { del(S.stash, t); t.rot = 0; } else if (d.buy) { t = mk(id, 1, d.gun ? { mag: d.gun.mag } : {}); cost += d.buy; } else continue;
     if (k === 'bag') setBag(t); else S.eq[k] = t; list.push(d.n);
   }

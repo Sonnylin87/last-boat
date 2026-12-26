@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { det, conts, detail, buildDetail, kit, off, resetDetail } from './detail.js';
-import { NEW } from './maps.js'; import { KIND, boxMesh } from './boxes.js'; import { SPOTS } from './spots.js';
+import { NEW } from './maps.js'; import { KIND, boxMesh, propBox, extra } from './boxes.js'; import { SPOTS } from './spots.js';
 import { veg, buildVeg, resetVeg } from './veg.js'; export let tick = () => {};
 export const B = { x: 70, z: 55 }; // 地圖半寬
 export const cols = [];            // 碰撞方塊 {x0,x1,y0,y1,z0,z1}
@@ -343,15 +343,8 @@ export async function build(scene_, q, onp, id = 'harbor') {
 }
 // ---------- 容器外觀 ----------
 function makeBoxes(scene, pr, M) {
-  const st = (c, r = .6, m = .3) => shade(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })), mk = (...ps) => { const g = new THREE.Group(); for (const [w, h, d, x, y, z, mat] of ps) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); } return g; };
-  const ol = st(0x4a5638, .7, .1), ol2 = st(0x39432c, .7, .1), bk = st(0x1c1e20, .5, .4), gr = st(0x6b7276, .4, .6), wh = st(0xe6e6e0, .6, 0), rd = st(0xc33428, .6, 0), br = st(0xb8924a, .35, .8);
-  const mold = {
-    crate: () => mk([1.2, .42, .55, 0, .21, 0, ol], [1.24, .1, .58, 0, .47, 0, ol2], [.08, .16, .03, -.35, .42, .29, bk], [.08, .16, .03, .35, .42, .29, bk], [.05, .53, .57, -.5, .265, 0, ol2], [.05, .53, .57, .5, .265, 0, ol2]),
-    safe: () => mk([.8, 1.05, .65, 0, .525, 0, gr], [.68, .9, .04, 0, .54, .33, bk], [.06, .2, .05, .22, .56, .37, br], [.16, .16, .05, -.02, .56, .37, br]),
-    med: () => mk([.5, .4, .16, 0, .2, 0, wh], [.24, .07, .02, 0, .2, .09, rd], [.07, .24, .02, 0, .2, .09, rd]),
-    carton: () => { const g = pr.cardboard_box_01.clone(); g.scale.setScalar(1.5); const w = new THREE.Group(); w.add(g); return w; }, tool: () => { const g = pr.metal_tool_chest.clone(); g.scale.setScalar(1.35); const w = new THREE.Group(); w.add(g); return w; }, chest: () => { const g = pr.treasure_chest.clone(), w = new THREE.Group(); w.add(g); return w; },
-  };
-  for (const b of boxes) { const nk = KIND[b.t], f = mold[b.t] || nk && (() => boxMesh(b.t, shade, Math.abs(Math.round(b.x * 3 + b.z)))); if (f) { const g = f(); g.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = !m.userData.glass; } }); g.position.set(b.x, b.y, b.z); g.rotation.y = b.r; scene.add(g); b.o = g; if (b.t !== 'med') { const bb = new THREE.Box3().setFromObject(g); solid(bb.min.x, bb.max.x, b.y, bb.max.y, bb.min.z, bb.max.z); } b.top = nk ? nk.h : b.t === 'med' ? .2 : .5; } else b.top = b.t === 'server' ? 1.2 : .8; b.p = new THREE.Vector3(b.x, b.y + b.top, b.z); }
+  const src = { carton: pr.cardboard_box_01, tool: pr.metal_tool_chest, chest: pr.treasure_chest };
+  for (const b of boxes) { const nk = KIND[b.t], f = src[b.t] ? () => propBox(b.t, src[b.t], shade) : nk && (() => boxMesh(b.t, shade, Math.abs(Math.round(b.x * 3 + b.z)))); if (f) { const g = f(); g.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = !m.userData.glass; } }); g.position.set(b.x, b.y, b.z); g.rotation.y = b.r; scene.add(g); b.o = g; if (b.t !== 'med') { const bb = new THREE.Box3().setFromObject(g); solid(bb.min.x, bb.max.x, b.y, bb.max.y, bb.min.z, bb.max.z); } b.top = nk ? nk.h : .5; } else { const q = Math.abs(Math.sin(b.r)) > .5, d = b.t === 'desk' && cols.find((c) => b.x > c.x0 && b.x < c.x1 && b.z > c.z0 && b.z < c.z1 && Math.abs(c.y1 - b.y - .77) < .1), hw = d && (q ? d.z1 - d.z0 : d.x1 - d.x0) / 2; if (b.t === 'server' || d) { const g = extra(b.t, hw, shade); g.position.set(d ? (d.x0 + d.x1) / 2 : b.x, b.y, d ? (d.z0 + d.z1) / 2 : b.z); g.rotation.y = b.r; g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(g); b.o = g; } } if (!f) b.top = b.t === 'server' ? 1.2 : .8; b.p = new THREE.Vector3(b.x, b.y + b.top, b.z); }
 }
 export const door = { p: new THREE.Vector3(55.7, 4.8, -4.4), open: false };
 function buildDoor(scene, M) { const [X_, Y_, Z_] = cur.door, m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, .1), shade(new THREE.MeshStandardMaterial({ color: 0x3c5566, roughness: .4, metalness: .6 }))); m.position.set(X_, Y_ + 1.1, Z_); m.castShadow = true; scene.add(m); const l = new THREE.Mesh(new THREE.BoxGeometry(.12, .18, .05), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff3322, emissiveIntensity: 3 })); l.position.set(X_ - .95, Y_ + 1.3, Z_ - .15); scene.add(l); door.m = m; door.l = l; door.c = solid(X_ - .7, X_ + .7, Y_, Y_ + 2.2, Z_ - .1, Z_ + .1); void M; }

@@ -1,6 +1,7 @@
 // 槍模型：用 tools/guns.py 在 Blender 做好（assets/guns/*.glb）。槍口朝 -z，原點在握把頂端
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { split } from './boxes.js';
 // mp 彈匣位置、fore 左手、muz 槍口、eye 瞄準線、kick 後座感
 const SPEC = {
   p9: { mp: [0, -.104, 0], fore: [-.004, -.035, .012], muz: [0, .043, -.156], eye: [0, .0645, .03], pistol: 1, kick: 1.4 },
@@ -10,21 +11,28 @@ const SPEC = {
   needle: { mp: [0, .02, -.085], fore: [0, .012, -.24], muz: [0, .05, -.84], eye: [0, .118, .13], scope: 1, kick: 1.8 },
   horn: { mp: [0, .018, -.095], fore: [0, .008, -.29], muz: [0, .05, -1.08], eye: [0, .124, .16], scope: 1, bolt: 1, kick: 2.6 },
 };
-SPEC.knife = { mp: [0, 0, 0], fore: [-.2, -.05, .02], muz: [0, .02, -.27], eye: [0, .06, .03], pistol: 1, knife: 1, kick: 1, hold: { w: [.031, .091, .055], f: [0, -.9, -.43], p: [.8, -1, .6], c: 1.18, b: .8, t: [['thumb_01', .004, .034, -.012], ['thumb_02', -.021, 0, -.006]] } };
+SPEC.knife = { mp: [0, 0, 0], fore: [-.2, -.05, .02], muz: [0, .02, -.27], eye: [0, .06, .03], pistol: 1, knife: 1, kick: 1, hold: { w: [.02, .09, .056], f: [0, -.95, -.3], p: [.8, -1, .6], c: 1.4, b: .8, t: [['thumb_01', -.012, .03, -.004], ['thumb_02', -.02, .004, .01]] } };
 const M = {}, clear = new THREE.MeshPhysicalMaterial({ color: 0x9fd8e8, roughness: .04, metalness: 0, transparent: true, opacity: .1, depthWrite: false }), dark = new THREE.MeshStandardMaterial({ color: 0x0b1a26, roughness: .05, metalness: .85 });
-export const loadGuns = () => Promise.all(Object.keys(SPEC).filter((k) => k !== 'knife').map(async (id) => {
+export const loadGuns = () => Promise.all([...Object.keys(SPEC).filter((k) => k !== 'knife'), 'mods'].map(async (id) => {
   const g = await new GLTFLoader().loadAsync(`assets/guns/${id}.glb`), o = M[id] = {};
-  g.scene.traverse((m) => { if (!m.isMesh) return; o[m.name] = m; m.castShadow = true; for (const t of [m.material.map, m.material.normalMap, m.material.roughnessMap]) if (t) t.anisotropy = 8; if (m.name === 'lens') { m.material = SPEC[id].scope ? dark : clear; m.castShadow = false; } });
+  g.scene.traverse((m) => { if (!m.isMesh) return; o[m.name] = m; m.castShadow = true; for (const t of [m.material.map, m.material.normalMap, m.material.roughnessMap]) if (t) t.anisotropy = 8; if (['lens', 'holol', 'x4l'].includes(m.name)) { m.material = SPEC[id]?.scope || m.name === 'x4l' ? dark : clear; m.castShadow = false; } });
+  // 原本的紅點鏡、前握把拆成獨立的一塊，裝配件時才能換掉
+  if (id === 'k4' || id === 'bee') split(o.body.geometry, (b) => b.min.y > .078 && b.min.z > -.095 && b.max.z < .005 ? 1 : id === 'k4' && b.max.y < .0225 && b.min.z > -.3 && b.max.z < -.24 ? 2 : 0).forEach((g, i) => { if (!i) { o.body.geometry = g; return; } const q = o[i > 1 ? 'fg' : 'opt'] = o.body.clone(); q.geometry = g; });
 }));
-// lo＝敵人手上和地上用的簡化版
-let kn = null; function knife() { // 短刀：刀身用外形擠出再倒角
-  if (kn) return kn.clone(); kn = new THREE.Group(); const add = (g, c, r, m, e = 0) => { const k = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, emissive: e, emissiveIntensity: e ? 1.6 : 0 })); k.castShadow = true; kn.add(k); return k; };
-  const s = new THREE.Shape(); s.moveTo(0, -.012); s.lineTo(.03, -.019); s.lineTo(.15, -.019); s.quadraticCurveTo(.2, -.014, .222, .017); s.lineTo(.13, .017); s.lineTo(.118, .012); s.lineTo(.03, .012); s.lineTo(0, .012);
-  const b = new THREE.ExtrudeGeometry(s, { depth: .0012, bevelEnabled: true, bevelThickness: .0026, bevelSize: .005, bevelSegments: 2 }); b.translate(0, 0, -.0006); b.rotateY(Math.PI / 2); add(b, 0xb9c4ca, .24, .95).position.set(0, .012, -.045); const f = add(new THREE.BoxGeometry(.0074, .004, .1), 0x23282c, .5, .6); f.position.set(0, .016, -.115);
-  add(new THREE.BoxGeometry(.016, .05, .012), 0x2a2f33, .4, .8).position.set(0, .01, -.045); const h = new THREE.CapsuleGeometry(.0145, .088, 6, 16); h.rotateX(Math.PI / 2); h.scale(.82, 1.12, 1); add(h, 0x1b1e21, .85, .05).position.set(0, .008, .018); for (let i = 0; i < 5; i++) { const r = new THREE.TorusGeometry(.0146, .0018, 6, 18); r.scale(.86, 1.16, 1); add(r, 0x343a3f, .9, 0).position.set(0, .008, -.02 + i * .018); } add(new THREE.BoxGeometry(.02, .034, .012), 0xff7a33, .45, .1).position.set(0, .008, .074); return kn.clone();
-}
-export function gun(id, lo) {
-  if (id === 'knife') return { o: knife(), mag: new THREE.Group(), bolt: null, s: SPEC.knife, id };
-  const s = SPEC[id], g = new THREE.Group(); let mag = null, bolt = null; if (lo) g.add(M[id].lod.clone()); else for (const k in M[id]) if (k !== 'lod') { const m = M[id][k].clone(); if (k === 'mag') { mag = m; m.position.fromArray(s.mp); } if (k === 'bolt') bolt = m; g.add(m); }
+// 配件裝在哪：muz 槍口、opt 導軌頂、grip 護木下緣、side 側面（最後一個數字是放大倍率或「裝在下面」）
+const MT = {
+  p9: { muz: [0, .043, -.15], side: [0, .0095, -.11], under: 1 }, bee: { muz: [0, .05, -.327], opt: [0, .0838, -.045], grip: [0, .0218, -.2], side: [-.0195, .048, -.205] }, k4: { muz: [0, .052, -.602], opt: [0, .0823, -.03], grip: [0, .0257, -.268], side: [-.0215, .05, -.325] },
+  sea: { muz: [0, .054, -.55], opt: [0, .0798, -.045], side: [-.0168, .04, -.45] }, needle: { muz: [0, .05, -.83], side: [-.0203, .045, -.35] }, horn: { muz: [0, .05, -1.067], big: 1.2, side: [-.0245, .043, -.43] },
+};
+const LEN = { sup: .1225, brake: .05, choke: .045 }, mod = (n) => { const g = new THREE.Group(); g.add(M.mods[n].clone()); if (M.mods[n + 'l']) g.add(M.mods[n + 'l'].clone()); return g; };
+// lo＝敵人手上和地上用的簡化版；mods＝{ muz:'sup', … }
+export function gun(id, lo, mods) {
+  if (id === 'knife') return { o: mod('knife'), mag: new THREE.Group(), bolt: null, s: SPEC.knife, id };
+  const t = MT[id], m = mods || {}, s = { ...SPEC[id] }, g = new THREE.Group(); let mag = null, bolt = null;
+  if (lo) g.add(M[id].lod.clone()); else for (const k in M[id]) { if (k === 'lod' || m.opt && (k === 'opt' || k === 'lens') || m.grip && k === 'fg') continue; const q = M[id][k].clone(); if (k === 'mag') { mag = m.mag === 'drum' ? mod('drum') : q; mag.position.fromArray(s.mp); if (m.mag === 'exmag') q.scale.y = 1.42; if (m.mag === 'fmag') { const r = mod('pull'); q.geometry.boundingBox || q.geometry.computeBoundingBox(); const b = q.geometry.boundingBox, P = q.geometry.attributes.position; let z = 0, n = 0; for (let i = 0; i < P.count; i++) if (P.getY(i) < b.min.y + .012) { z += P.getZ(i); n++; } r.position.set(0, b.min.y - .001, z / n); q.add(r); } g.add(mag); continue; } if (k === 'bolt') bolt = q; g.add(q); }
+  if (m.muz) { const q = mod(m.muz); q.position.fromArray(t.muz); if (t.big) q.scale.set(t.big, t.big, 1); g.add(q); s.muz = [t.muz[0], t.muz[1], t.muz[2] - LEN[m.muz]]; }
+  if (m.side) { const q = mod(m.side); q.position.fromArray(t.side); if (t.under) q.rotation.z = Math.PI / 2; g.add(q); }
+  if (!lo && m.opt) { const q = mod(m.opt); q.position.fromArray(t.opt); g.add(q); s.eye = [0, t.opt[1] + (m.opt === 'x4' ? .036 : .033), t.opt[2] + (m.opt === 'x4' ? .04 : .01)]; }
+  if (!lo && m.grip) { const q = mod(m.grip); q.position.fromArray(t.grip); g.add(q); s.fore = [0, t.grip[1] - .012, t.grip[2] + .018]; }
   return { o: g, mag, bolt, s, id };
 }

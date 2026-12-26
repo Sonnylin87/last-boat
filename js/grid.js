@@ -1,8 +1,16 @@
 // 格子背包：放置、自動整理、裝備欄
-import { ITEMS } from './data.js';
+import { ITEMS, MODIDS, modFits } from './data.js';
 let uid = 1; export const mk = (id, n = 1, o = {}) => ({ u: uid++ + Math.random().toString(36).slice(2, 6), id, n, ...(ITEMS[id].dur ? { dur: ITEMS[id].dur } : {}), ...(ITEMS[id].gun ? { mag: 0 } : {}), ...o });
 export const D = (it) => ITEMS[it.id], size = (it, rot = it.rot) => rot ? [D(it).h, D(it).w] : [D(it).w, D(it).h];
-export const val = (it) => { const d = D(it); return Math.round(d.v * it.n * (d.dur ? .35 + .65 * it.dur / d.dur : 1) + (d.gun && it.mag ? it.mag * ITEMS[it.am || d.gun.ammo].v : 0)); };
+// 槍裝上配件後的實際數值；同一組配件只算一次
+const gc = new Map(); export const modKey = (it) => it?.mods ? Object.values(it.mods).sort().join() : '';
+export function gunOf(it) {
+  const g = it && D(it)?.gun; if (!g) return null; const mk_ = modKey(it); if (!mk_) return g; const k = it.id + '|' + mk_; let r = gc.get(k); if (r) return r; r = { ...g, adsT: 1, loud: 1 };
+  for (const m of Object.values(it.mods)) { const q = ITEMS[m].mod; for (const f of ['rec', 'hip', 'ads', 'rl', 'rng', 'dmg', 'adsT', 'loud']) if (q[f]) r[f] = (r[f] ?? 1) * q[f]; if (q.mag) r.mag = Math.ceil(r.mag * q.mag); if (q.fovT) r.fov = q.fovT; for (const f of ['quiet', 'zoom', 'holo', 'laser']) if (q[f]) r[f] = 1; } gc.set(k, r); return r;
+}
+export const cleanMods = (id, m) => { const o = {}; if (m && typeof m === 'object') for (const v of Object.values(m)) if (typeof v === 'string' && Object.hasOwn(ITEMS, v) && modFits(id, v)) o[ITEMS[v].mod.s] = v; return Object.keys(o).length ? o : null; };
+export function randMods(id, n) { const o = {}; for (let i = 0; i < n * 3 && Object.keys(o).length < n; i++) { const m = MODIDS[Math.floor(Math.random() * MODIDS.length)]; if (modFits(id, m) && Math.random() < 1.15 - ITEMS[m].r * .25) o[ITEMS[m].mod.s] = m; } return cleanMods(id, o); }
+export const val = (it) => { const d = D(it); return Math.round(d.v * it.n * (d.dur ? .35 + .65 * it.dur / d.dur : 1) + (d.gun && it.mag ? it.mag * ITEMS[it.am || d.gun.ammo].v : 0) + (it.mods ? Object.values(it.mods).reduce((s, m) => s + ITEMS[m].v, 0) : 0)); };
 export const grid = (w, h) => ({ w, h, items: [] });
 export function fits(g, it, x, y, rot, skip) {
   const [w, h] = size(it, rot); if (x < 0 || y < 0 || x + w > g.w || y + h > g.h) return false;
