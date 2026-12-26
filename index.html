@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>末班船</title><meta name="theme-color" content="#0a1315"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=7">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script></head><body>
+<canvas id="c"></canvas><div id="vig"></div><div id="scope"></div><div id="white"></div>
+<div id="hud">
+ <div id="top"><div id="cmp"><canvas width="840" height="60"></canvas></div><div class="tl"><b id="time"></b><span id="area"></span></div></div><div id="task"></div>
+ <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hm"><i></i><i></i><i></i><i></i></div><div id="arcs"></div><div id="marks"></div><div id="mates"></div><div id="pings"></div><div id="feed"></div><div id="skl"></div>
+ <div id="act"><kbd>F</kbd><span></span></div><div id="act2"><kbd>H</kbd><span></span></div><div id="ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/><circle class="f" cx="30" cy="30" r="26"/></svg><b></b><span></span></div>
+ <div id="vit"><div class="vr"><span id="hpn"></span><div class="hp"><s></s><i></i></div></div><div class="vr"><span id="arn"></span><div class="ar"><i></i></div></div><div class="st"><i></i></div><div id="pep"></div></div>
+ <div id="wep"><div class="q"></div><div class="wr"><div class="oth"></div><div class="cur"><div class="pic"></div><div class="a"><b></b><span></span></div><div class="n"></div></div></div></div><div id="load2"></div>
+ <div id="stick"><div id="knob"></div></div>
+ <div id="tb"><button data-k="fire" class="f" aria-label="開火"></button><button data-k="ads" aria-label="瞄準"></button><button data-k="KeyR" aria-label="換彈"></button><button data-k="Space" aria-label="跳"></button><button data-k="KeyC" aria-label="蹲"></button><button data-k="KeyF" class="e" aria-label="互動"></button><button data-k="KeyH" class="cy" aria-label="背起或放下隊友"></button><button data-k="swap" aria-label="換槍"></button><button data-k="Digit5" aria-label="治療"></button><button data-k="Digit7" aria-label="體能藥"></button><button data-k="KeyX" aria-label="拿刀"></button><button data-k="KeyG" class="sk" aria-label="技能一"></button><button data-k="KeyV" class="sk" aria-label="技能二"></button><button data-k="KeyB" class="sk" aria-label="技能三"></button><button data-k="Tab" aria-label="背包"></button><button data-k="KeyM" aria-label="地圖"></button><button data-k="pause" aria-label="暫停"></button></div>
+</div>
+<div id="bagp" class="pan"><header><h2>背包</h2><button class="x">關閉 <kbd>Tab</kbd></button></header><div class="ib"></div></div>
+<div id="mapp" class="pan"><div class="mw"><canvas></canvas></div><aside><h2>南埔港</h2><p>綠色可以撤離，黃色還有條件。</p><ul></ul><button class="x">關閉 <kbd>M</kbd></button></aside></div>
+<div id="base"><header><strong>末班船</strong><nav id="tabs"></nav><span class="money"></span></header><main id="body"></main></div>
+<div id="pause" class="pan c"><div class="pm"><h2>暫停</h2><p>時間停住了，敵人也不會動。</p><button class="big" id="res">繼續</button><button id="free"></button><button id="quit">放棄行動（身上物品全部遺失）</button></div></div>
+<div id="end" class="pan c"></div><div id="toast"></div><div id="fade"></div><div id="rot">請把手機轉成橫的</div>
+<div id="load"><h1>末班船</h1><div><i><svg viewBox="0 0 60 26" aria-hidden="true"><path d="M2 14h56l-7 11H10zM12 13V7h26l8 6zM17 6V1h6v5zM27 6V3h4v3z"/></svg></i></div><p>載入港區</p></div>
+<script type="module" src="js/main.js?v=7"></script></body></html>

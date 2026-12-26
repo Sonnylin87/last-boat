@@ -1,0 +1,76 @@
+// 物品、武器、掉落表、商店、任務的數值都在這裡，要調平衡改這個檔就好
+export const RC = ['#9aa3a8', '#5fae6b', '#4c8fd6', '#9a6be0', '#e0a43a', '#e0483f'], RN = ['普通', '常見', '精良', '稀有', '史詩', '傳說'];
+// w,h＝佔幾格；v＝賣價；r＝稀有度。圖示在 assets/icons
+export const ITEMS = {
+  // 收藏與零件
+  screw: { n: '螺絲包', w: 1, h: 1, v: 180, r: 0 }, tape: { n: '絕緣膠帶', w: 1, h: 1, v: 150, r: 0 }, can: { n: '鯖魚罐頭', w: 1, h: 1, v: 210, r: 0 },
+  rope: { n: '船用繩索', w: 2, h: 1, v: 320, r: 0 }, bulb: { n: '工業燈泡', w: 1, h: 1, v: 260, r: 0 }, wrench: { n: '活動扳手', w: 1, h: 2, v: 480, r: 1 },
+  battery: { n: '車用電瓶', w: 2, h: 2, v: 1500, r: 1 }, coffee: { n: '莊園咖啡豆', w: 1, h: 1, v: 620, r: 1 }, radio: { n: '手持無線電', w: 1, h: 2, v: 1150, r: 1 },
+  drill: { n: '電動鑽', w: 2, h: 1, v: 1300, r: 1 }, whisky: { n: '陳年威士忌', w: 1, h: 2, v: 2100, r: 2 }, ram: { n: '伺服器記憶體', w: 1, h: 1, v: 1700, r: 2 },
+  manifest: { n: '走私貨單', w: 1, h: 1, v: 1900, r: 2 }, camera: { n: '底片相機', w: 2, h: 1, v: 3000, r: 2 }, gpu: { n: '運算顯示卡', w: 2, h: 1, v: 5600, r: 3 },
+  watch: { n: '潛水機械錶', w: 1, h: 1, v: 5200, r: 3 }, compass: { n: '黃銅羅盤', w: 1, h: 1, v: 4300, r: 3 }, drive: { n: '加密硬碟', w: 1, h: 1, v: 7800, r: 3 },
+  gold: { n: '金條', w: 1, h: 1, v: 12500, r: 4 }, jade: { n: '翡翠印章', w: 1, h: 1, v: 14800, r: 4 }, blueprint: { n: '軍規藍圖', w: 2, h: 2, v: 26000, r: 4 },
+  core: { n: '海神核心', w: 2, h: 2, v: 68000, r: 5 }, star: { n: '「南十字」藍鑽', w: 1, h: 1, v: 52000, r: 5 },
+  keycard: { n: '機房門禁卡', w: 1, h: 1, v: 2600, r: 3, d: '可打開每張地圖二樓的機房，用一次就報廢' },
+  // 藥品
+  bandage: { n: '繃帶', w: 1, h: 1, v: 200, r: 0, use: { hp: 30, t: 2.2 }, stack: 3, buy: 320 }, medkit: { n: '醫療包', w: 2, h: 1, v: 900, r: 2, use: { hp: 80, t: 4.2 }, buy: 1500 },
+  pep: { n: '體能藥', w: 1, h: 1, v: 380, r: 1, use: { st: 30, t: 1.4 }, stack: 2, buy: 650 },
+  plate: { n: '護甲修補片', w: 1, h: 1, v: 480, r: 1, use: { ar: 45, t: 3 }, stack: 2, buy: 800 },
+  // 彈藥
+  a9: { n: '手槍彈', w: 1, h: 1, v: 3, r: 0, stack: 90, buy: 6, ammo: 1 }, a556: { n: '步槍彈', w: 1, h: 1, v: 6, r: 1, stack: 90, buy: 11, ammo: 1 },
+  a12: { n: '霰彈', w: 1, h: 1, v: 12, r: 1, stack: 24, buy: 24, ammo: 1 }, a762: { n: '精準彈', w: 1, h: 1, v: 22, r: 2, stack: 30, buy: 45, ammo: 1 },
+  // 武器（dmg 單發、rpm 射速、hip/ads 散布(弧度)、rec 後座、rng 衰減開始距離、pen 穿甲）
+  p9: { n: 'P9 手槍', w: 2, h: 1, v: 900, r: 0, buy: 1500, slot: 'side', gun: { ammo: 'a9', dmg: 25, rpm: 380, mag: 15, rl: 1.5, hip: .022, ads: .005, rec: .017, rng: 18, pen: .25, fov: 55, k: 'pistol' } },
+  bee: { n: '短蜂 衝鋒槍', w: 3, h: 2, v: 3600, r: 1, buy: 6000, slot: 'main', gun: { ammo: 'a9', dmg: 21, rpm: 800, mag: 32, rl: 2, auto: 1, hip: .026, ads: .0065, rec: .0095, rng: 20, pen: .3, fov: 52, k: 'smg' } },
+  k4: { n: 'K4 突擊步槍', w: 4, h: 2, v: 7800, r: 2, buy: 13000, slot: 'main', gun: { ammo: 'a556', dmg: 30, rpm: 680, mag: 30, rl: 2.4, auto: 1, hip: .034, ads: .0035, rec: .0125, rng: 45, pen: .55, fov: 45, k: 'rifle' } },
+  sea: { n: '海獅 霰彈槍', w: 4, h: 1, v: 4200, r: 1, buy: 7000, slot: 'main', gun: { ammo: 'a12', dmg: 13, pel: 9, rpm: 85, mag: 7, rl: 3, hip: .05, ads: .034, rec: .05, rng: 10, pen: .2, fov: 58, k: 'shotgun' } },
+  needle: { n: '長針 精準步槍', w: 5, h: 2, v: 15500, r: 3, buy: 26000, slot: 'main', gun: { ammo: 'a762', dmg: 78, rpm: 130, mag: 10, rl: 2.9, hip: .06, ads: .0006, rec: .05, rng: 100, pen: .9, fov: 18, k: 'dmr' } },
+  horn: { n: '霧笛 狙擊槍', w: 5, h: 2, v: 29000, r: 4, buy: 48000, slot: 'main', d: '爆頭一槍倒地', gun: { ammo: 'a762', dmg: 165, rpm: 42, mag: 5, rl: 3.5, hip: .1, ads: .0001, rec: .085, rng: 160, pen: 1, fov: 11, k: 'sniper', hs: 1 } },
+  // 裝備
+  ar1: { n: '輕型防彈衣', w: 2, h: 2, v: 1500, r: 1, buy: 2500, slot: 'armor', dur: 50 }, ar2: { n: '戰術背心', w: 2, h: 3, v: 5200, r: 2, buy: 8500, slot: 'armor', dur: 85 }, ar3: { n: '重型陶瓷甲', w: 3, h: 3, v: 14500, r: 4, buy: 24000, slot: 'armor', dur: 130 },
+  he1: { n: '工地安全帽', w: 2, h: 2, v: 700, r: 0, buy: 1200, slot: 'helm', red: .25 }, he2: { n: '戰術頭盔', w: 2, h: 2, v: 4600, r: 2, buy: 7600, slot: 'helm', red: .5 },
+  bg1: { n: '帆布背包', w: 3, h: 3, v: 900, r: 0, buy: 1500, slot: 'bag', cap: [5, 4] }, bg2: { n: '登山背包', w: 4, h: 3, v: 4200, r: 2, buy: 7000, slot: 'bag', cap: [6, 6] }, bg3: { n: '遠征大背包', w: 4, h: 4, v: 11000, r: 3, buy: 18000, slot: 'bag', cap: [7, 8] },
+};
+for (const k in ITEMS) ITEMS[k].id = k;
+// 子彈四級：同口徑都能裝。x 傷害倍率、pe 多出的穿甲、m 價錢倍率。1 級沿用原本的代號（舊存檔相容）
+export const GRADE = [null, { x: 1, pe: 0, m: 1, r: 0 }, { x: 1.15, pe: .12, m: 2.5, r: 1 }, { x: 1.32, pe: .25, m: 5, r: 3 }, { x: 1.55, pe: .4, m: 10, r: 4 }];
+export const AMMO = ['a9', 'a12', 'a556', 'a762'], grades = (id) => [id, id + '_2', id + '_3', id + '_4'];
+for (const id of AMMO) { const b = ITEMS[id], n = b.n; for (const lv of [4, 3, 2, 1]) { const g = GRADE[lv], d = { ...b, n: `${lv}級${n}`, lv, cal: id, ic: id, r: g.r, v: Math.round(b.v * g.m), buy: Math.round(b.buy * g.m), d: `傷害 ×${g.x}${g.pe ? `，穿甲 +${g.pe * 100}%` : ''}` }; ITEMS[grades(id)[lv - 1]] = d; } }
+export const GUNS = ['main', 'main2', 'side']; // 數字鍵 1、2、4（3 是刀）
+export const SLOTS = { main: '主武器 1', side: '手槍', main2: '主武器 2', helm: '頭盔', armor: '護甲', bag: '背包' };
+export const SHOP = [['武器', ['p9', 'bee', 'sea', 'k4', 'needle', 'horn']], ['彈藥', AMMO.flatMap(grades)], ['防具與背包', ['ar1', 'ar2', 'ar3', 'he1', 'he2', 'bg1', 'bg2', 'bg3']], ['醫療', ['bandage', 'medkit', 'plate', 'pep']]];
+export const BUYN = {}; for (const [id, n] of [['a9', 60], ['a556', 60], ['a12', 14], ['a762', 20]]) for (const q of grades(id)) BUYN[q] = n;
+const junk = [['screw', 9], ['tape', 9], ['can', 9], ['bulb', 7], ['rope', 6]], tools = [['wrench', 8], ['drill', 6], ['battery', 5], ['radio', 4]], ammo = [['a9', 8], ['a556', 6], ['a12', 4], ['a762', 2]].flatMap(([id, w]) => grades(id).map((q, i) => [q, w * [.62, .25, .1, .03][i]])), med = [['bandage', 9], ['medkit', 4], ['plate', 5], ['pep', 5]];
+// 容器：n 名稱、g 格子、c 件數、t 每件搜索秒數、l 掉落表 [物品, 權重]
+export const BOX = {
+  crate: { n: '武器箱', g: [6, 4], c: [2, 4], l: [...ammo, ['p9', 4], ['bee', 3], ['sea', 3], ['k4', 1.6], ['needle', .5], ['horn', .2], ['plate', 4], ['ar1', 2], ['he2', 1], ['ar2', .8]] },
+  tool: { n: '工具櫃', g: [4, 4], c: [2, 4], l: [...junk, ...tools, ['ram', 1.2], ['compass', .5]] },
+  safe: { n: '保險箱', g: [4, 3], c: [2, 3], l: [['manifest', 8], ['watch', 6], ['compass', 5], ['drive', 4], ['gold', 3.2], ['jade', 1.8], ['camera', 6], ['blueprint', .8], ['star', .28], ['keycard', 1.5]] },
+  desk: { n: '辦公桌', g: [4, 3], c: [1, 3], l: [['coffee', 8], ['manifest', 5], ['tape', 6], ['ram', 3], ['camera', 2], ['bandage', 4], ['watch', .7], ['keycard', 1], ['radio', 3]] },
+  carton: { n: '紙箱', g: [4, 3], c: [1, 3], l: [...junk, ['coffee', 4], ['whisky', 1.5], ['bandage', 3], ['drill', 2], ['bg1', .8]] },
+  chest: { n: '走私木箱', g: [5, 4], c: [2, 4], l: [['whisky', 7], ['camera', 5], ['coffee', 6], ['manifest', 5], ['compass', 2.4], ['gpu', 2.4], ['gold', .9], ['jade', .6], ['bg2', 1]] },
+  med: { n: '急救箱', g: [4, 2], c: [2, 3], l: med }, server: { n: '伺服器機櫃', g: [5, 4], c: [3, 4], l: [['ram', 8], ['gpu', 6], ['drive', 6], ['blueprint', 1.6], ['core', .5]] },
+  body: { n: '遺體', g: [7, 6], c: [0, 0], l: [] },
+};
+export const TASKS = [
+  { id: 'out1', t: '活著回來', d: '成功撤離 1 次', k: 'out', n: 1, m: 3000, it: [['bandage', 3]] },
+  { id: 'open10', t: '翻箱倒櫃', d: '搜索 10 個容器', k: 'box', n: 10, m: 3500, it: [['bg1', 1]] },
+  { id: 'kill6', t: '清理行動', d: '擊倒 6 名敵人', k: 'kill', n: 6, m: 5000, it: [['a556', 60]] },
+  { id: 'val', t: '像樣的一趟', d: '單場帶出價值 20,000 的物資', k: 'val', n: 20000, m: 6000, it: [['plate', 2]] },
+  { id: 'head5', t: '精準射手', d: '爆頭擊倒 5 名敵人', k: 'head', n: 5, m: 7000, it: [['he2', 1]] },
+  { id: 'server', t: '斷線', d: '用門禁卡打開辦公樓機房', k: 'server', n: 1, m: 10000, it: [['ar2', 1]] },
+  { id: 'boss', t: '擒賊先擒王', d: '擊倒任一張地圖的頭目', k: 'boss', n: 1, m: 15000, it: [['k4', 1]] },
+  { id: 'big', t: '最後一班船', d: '單場帶出價值 80,000 的物資', k: 'val', n: 80000, m: 40000, it: [['bg3', 1]] },
+];
+export const UPG = {
+  stash: { n: '倉庫擴充', d: ['10×10 格', '10×14 格', '10×18 格', '10×24 格'], c: [8000, 22000, 50000], v: [10, 14, 18, 24] },
+  safe: { n: '安全箱', d: ['2×1 格', '2×2 格', '3×2 格', '3×3 格'], c: [12000, 35000, 90000], v: [[2, 1], [2, 2], [3, 2], [3, 3]] },
+  hand: { n: '搜索訓練', d: ['標準速度', '快 20%', '快 40%', '快 55%'], c: [6000, 18000, 45000], v: [1, .8, .6, .45] },
+  body: { n: '體能訓練', d: ['體力 100', '體力 125', '體力 150', '體力 180'], c: [5000, 15000, 40000], v: [100, 125, 150, 180] },
+};
+export const MODES = { easy: { n: '普通行動', d: '敵人較少、反應較慢', fee: 0, hp: 1, dmg: .4, react: 1.5, loot: 1, time: 720, per: 1900, gang: .8, back: 150 }, hard: { n: '機密行動', d: '敵人更強更多，稀有物資機率大增，入場費 5,000', fee: 5000, hp: 1.2, dmg: .66, react: .95, loot: 2.4, time: 660, per: 1540, gang: .35, back: 110 } };
+// 敵人：sk 角色模型、g 可能武器、ar 護甲、sp 散布倍率
+export const FOE = {
+  scav: { n: '拾荒者', sk: ['scav1', 'scav2'], hp: 75, g: ['p9', 'p9', 'bee', 'sea'], ar: 0, sp: 1.6, xp: 1 }, guard: { n: '保全', sk: ['guard1', 'guard2'], hp: 95, g: ['bee', 'k4'], ar: 35, vest: 1, sp: 1.15 },
+  rival: { n: '敵對行動員', sk: ['rival1', 'rival2'], hp: 100, g: ['k4', 'k4', 'sea'], ar: 70, vest: 2, helm: 1, sp: .9 }, boss: { n: '頭目', sk: ['boss'], hp: 380, g: ['k4'], ar: 130, vest: 2, helm: 1, sp: .8 },
+};
