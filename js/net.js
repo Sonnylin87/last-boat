@@ -37,7 +37,7 @@ export const net = {
     });
     ln.send = (t) => { const k = t.indexOf('|'); out(1, `1|${t.slice(k + 1)}`, t.slice(0, k)); }; ln.close = () => { for (const q of cs.values()) q.c.close(); pr?.destroy(); };
     const open = () => {
-      const id = !tries && this.room || String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000); // 先用自己固定的房號，好友才能直接加入 pr = new Peer(PRE + id);
+      const id = !tries && this.room || String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000); pr = new Peer(PRE + id); // 先用自己固定的房號，好友才能直接加入
       pr.on('open', () => { if (mine() && !this.up) this.take(JSON.stringify({ s: 'hi', id: 1, code: id, urls: [location.origin + location.pathname.replace(/\/(index\.html)?$/, '')], peers: [] })); }); pr.on('connection', accept);
       pr.on('disconnected', () => { if (mine() && this.up) setTimeout(() => { if (mine() && pr.disconnected && !pr.destroyed) pr.reconnect(); }, 3000); }); // 配對服務斷了不影響已經連上的人，接回去才能讓新的人加入
       pr.on('error', (e) => { if (!mine() || this.up) return; if (e.type === 'unavailable-id' && tries++ < 5) { pr.destroy(); return open(); } fail('連不上配對服務，等一下再試'); });
