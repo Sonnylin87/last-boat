@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { det, conts, detail, buildDetail, kit, off, resetDetail } from './detail.js';
-import { NEW } from './maps.js';
+import { NEW } from './maps.js'; import { KIND, boxMesh } from './boxes.js'; import { SPOTS } from './spots.js';
 import { veg, buildVeg, resetVeg } from './veg.js'; export let tick = () => {};
 export const B = { x: 70, z: 55 }; // 地圖半寬
 export const cols = [];            // 碰撞方塊 {x0,x1,y0,y1,z0,z1}
@@ -211,7 +211,7 @@ function edges() {
   for (const q of quads) { const e = q.g.e ||= new Float32Array(q.g.p.length / 3 * 4), [a, b, c, d] = q.of.map((v) => v * 9), f = [[0, q.w, 0, q.h], [q.w, 0, 0, q.h], [q.w, 0, q.h, 0], [0, q.w, q.h, 0]]; f.forEach((v, k) => e.set([v[0] + a, v[1] + b, v[2] + c, v[3] + d], (q.i + k) * 4)); }
 }
 export function geometry() {
-  if (packed) return geo; packed = 1; const [TW, TH] = ground() || [0, 0]; cur.build(KIT); off.y = 0; edges(); let D = 30; const P = 2;
+  if (packed) return geo; packed = 1; const [TW, TH] = ground() || [0, 0]; cur.build(KIT); off.y = 0; if (!/nospot/.test(location.search)) for (const [t, x, z, r, y] of SPOTS[cur.id] || []) put(t, x, z, r, y); edges(); let D = 30; const P = 2;
   for (;; D *= .97) { let x = TW, y = 0, rh = 0, ok = true; const px = (v, k) => Math.max(2, Math.ceil(v * D * k)) + P * 2; for (const q of quads) { q.t = q.h > q.w; q.a = px(q.t ? q.h : q.w, q.k); q.b = px(q.t ? q.w : q.h, q.k); if (q.a > LM) ok = false; } if (!ok) continue; quads.sort((m, n) => n.b - m.b || n.a - m.a); for (const q of quads) { if (x + q.a > LM) { y += rh; rh = 0; x = y < TH ? TW : 0; if (x + q.a > LM) { y = TH; x = 0; } } if (y + q.b > LM) { ok = false; break; } q.x = x; q.y = y; x += q.a; rh = Math.max(rh, q.b); } if (ok) break; }
   for (const k in geo) if (!geo[k].gr) geo[k].l = new Float32Array(geo[k].p.length / 3 * 2);
   for (const q of quads) { const u0 = (q.x + P) / LM, v0 = (q.y + P) / LM, u1 = (q.x + q.a - P) / LM, v1 = (q.y + q.b - P) / LM, c = q.t ? [[u0, v0], [u0, v1], [u1, v1], [u1, v0]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; c.forEach((e, k) => q.g.l.set(e, (q.i + k) * 2)); }
@@ -351,7 +351,7 @@ function makeBoxes(scene, pr, M) {
     med: () => mk([.5, .4, .16, 0, .2, 0, wh], [.24, .07, .02, 0, .2, .09, rd], [.07, .24, .02, 0, .2, .09, rd]),
     carton: () => { const g = pr.cardboard_box_01.clone(); g.scale.setScalar(1.5); const w = new THREE.Group(); w.add(g); return w; }, tool: () => { const g = pr.metal_tool_chest.clone(); g.scale.setScalar(1.35); const w = new THREE.Group(); w.add(g); return w; }, chest: () => { const g = pr.treasure_chest.clone(), w = new THREE.Group(); w.add(g); return w; },
   };
-  for (const b of boxes) { const f = mold[b.t]; if (f) { const g = f(); g.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); g.position.set(b.x, b.y, b.z); g.rotation.y = b.r; scene.add(g); b.o = g; if (b.t !== 'med') { const bb = new THREE.Box3().setFromObject(g); solid(bb.min.x, bb.max.x, b.y, bb.max.y, bb.min.z, bb.max.z); } b.top = b.t === 'med' ? .2 : .5; } else b.top = b.t === 'server' ? 1.2 : .8; b.p = new THREE.Vector3(b.x, b.y + b.top, b.z); }
+  for (const b of boxes) { const nk = KIND[b.t], f = mold[b.t] || nk && (() => boxMesh(b.t, shade, Math.abs(Math.round(b.x * 3 + b.z)))); if (f) { const g = f(); g.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = !m.userData.glass; } }); g.position.set(b.x, b.y, b.z); g.rotation.y = b.r; scene.add(g); b.o = g; if (b.t !== 'med') { const bb = new THREE.Box3().setFromObject(g); solid(bb.min.x, bb.max.x, b.y, bb.max.y, bb.min.z, bb.max.z); } b.top = nk ? nk.h : b.t === 'med' ? .2 : .5; } else b.top = b.t === 'server' ? 1.2 : .8; b.p = new THREE.Vector3(b.x, b.y + b.top, b.z); }
 }
 export const door = { p: new THREE.Vector3(55.7, 4.8, -4.4), open: false };
 function buildDoor(scene, M) { const [X_, Y_, Z_] = cur.door, m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, .1), shade(new THREE.MeshStandardMaterial({ color: 0x3c5566, roughness: .4, metalness: .6 }))); m.position.set(X_, Y_ + 1.1, Z_); m.castShadow = true; scene.add(m); const l = new THREE.Mesh(new THREE.BoxGeometry(.12, .18, .05), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff3322, emissiveIntensity: 3 })); l.position.set(X_ - .95, Y_ + 1.3, Z_ - .15); scene.add(l); door.m = m; door.l = l; door.c = solid(X_ - .7, X_ + .7, Y_, Y_ + 2.2, Z_ - .1, Z_ + .1); void M; }
