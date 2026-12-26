@@ -3,7 +3,7 @@ import { ITEMS, MODIDS, modFits } from './data.js';
 let uid = 1; export const mk = (id, n = 1, o = {}) => ({ u: uid++ + Math.random().toString(36).slice(2, 6), id, n, ...(ITEMS[id].dur ? { dur: ITEMS[id].dur } : {}), ...(ITEMS[id].gun ? { mag: 0 } : {}), ...o });
 export const D = (it) => ITEMS[it.id], size = (it, rot = it.rot) => rot ? [D(it).h, D(it).w] : [D(it).w, D(it).h];
 // 槍裝上配件後的實際數值；同一組配件只算一次
-const gc = new Map(); export const modKey = (it) => it?.mods ? Object.values(it.mods).sort().join() : '';
+const gc = new Map(); export const lookKey = (it) => modKey(it) + '|' + (it?.skin || ''); export const modKey = (it) => it?.mods ? Object.values(it.mods).sort().join() : '';
 export function gunOf(it) {
   const g = it && D(it)?.gun; if (!g) return null; const mk_ = modKey(it); if (!mk_) return g; const k = it.id + '|' + mk_; let r = gc.get(k); if (r) return r; r = { ...g, adsT: 1, loud: 1 };
   for (const m of Object.values(it.mods)) { const q = ITEMS[m].mod; for (const f of ['rec', 'hip', 'ads', 'rl', 'rng', 'dmg', 'adsT', 'loud']) if (q[f]) r[f] = (r[f] ?? 1) * q[f]; if (q.mag) r.mag = Math.ceil(r.mag * q.mag); if (q.fovT) r.fov = q.fovT; for (const f of ['quiet', 'zoom', 'holo', 'laser']) if (q[f]) r[f] = 1; } gc.set(k, r); return r;

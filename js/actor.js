@@ -36,7 +36,9 @@ export class Rig {
   curl(s, k, idx = k) { const h = this.b['hand_' + s], qh = h.getWorldQuaternion(Q()), f = this['f' + s].clone().applyQuaternion(qh), sd = this['s' + s].clone().applyQuaternion(qh), palm = V().crossVectors(f, sd).multiplyScalar(s === 'r' ? 1 : -1), ax = V().crossVectors(f, palm); for (const n of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) spin(this.b[`${n}_${j}_${s}`], q3.setFromAxisAngle(ax, (n === 'index' ? idx : k) * (j === '01' ? .75 : 1))); spin(this.b['thumb_02_' + s], q3.setFromAxisAngle(f, s === 'r' ? .3 : -.3)); }
   // 左手：從托著護木（k＝0）到整隻手握成拳（k＝1，握把、彈匣、手榴彈）；c 是握住的中心點、q 是物體的方向、r 是物體的粗細
   left(lo, k, P, R, fingers, r = .016) {
-    const mix = (a, b) => a.lerp(b, k), w = mix(P(lo[0] - .055, lo[1] - .055, lo[2] + .05), P(lo[0] - .012 - r, lo[1] - .004, lo[2] + .088)); this.arm('l', w, mix(R(.75, .45, -.62), R(.12, .02, -1)), mix(R(.62, 0, .75), R(0, -1, -.1)), mix(R(-.7, -1, .2), R(-.8, -1, .5))); if (fingers) { this.curl('l', .75 + (1.3 - r * 12 - .75) * k); if (k > .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(lo[0] + .004, lo[1] + .036, lo[2] + .03)); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(lo[0] + .01 + r, lo[1] + .03, lo[2] - .01)); } }
+    // k＝0：手掌從左邊夾住護木，手背朝外、手指從下面繞到右邊、拇指壓在上緣往前
+    const G = Rig.LG, f = V().set(...G.f).normalize(), p = V().set(...G.p), n = p.addScaledVector(f, -p.dot(f)).normalize(), s0 = V().crossVectors(f, n), c0 = [lo[0] - n.x * G.d - f.x * G.l, lo[1] + G.y - n.y * G.d - f.y * G.l, lo[2] - n.z * G.d - f.z * G.l];
+    const mix = (a, b) => a.lerp(b, k), w = mix(P(...c0), P(lo[0] - .012 - r, lo[1] - .004, lo[2] + .088)); this.arm('l', w, mix(R(f.x, f.y, f.z), R(.12, .02, -1)), mix(R(s0.x, s0.y, s0.z), R(0, -1, -.1)), mix(R(...G.e), R(-.8, -1, .5))); if (fingers) { this.curl('l', G.c + (1.3 - r * 12 - G.c) * k); if (k <= .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(...G.t[0].map((v, i) => v + lo[i]))); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(...G.t[1].map((v, i) => v + lo[i]))); } if (k > .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(lo[0] + .004, lo[1] + .036, lo[2] + .03)); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(lo[0] + .01 + r, lo[1] + .03, lo[2] - .01)); } }
   }
   // 雙手握住 this.gun（槍已經放好位置）
   grip(lo = null, fingers, fist = 0, r) {
@@ -51,7 +53,8 @@ export class Rig {
   play(n) { this.cur = this.a[n] ? n : n === 'sprint' ? 'jog' : 'idle'; }
   update(dt, v = 0) {
     if (this.dead) return this.fall(dt); for (const n in this.a) { const t = n === this.cur ? 1 : 0, w = this.w[n] = damp(this.w[n] ?? t, t, 9, dt); this.a[n].setEffectiveWeight(w < .01 ? 0 : w); if (n === 'walk') this.a[n].timeScale = Math.min(2, Math.max(.6, v / 1.35)); if (n === 'jog') this.a[n].timeScale = Math.min(1.5, Math.max(.7, v / 2.9)); }
-    this.mx.update(dt); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true);
+    // 動畫沒動到的骨頭不會自己歸位，先還原再疊上彎腰、歪頭，免得越彎越多
+    this.bs ||= ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'].filter((n) => this.b[n]).map((n) => [this.b[n], this.b[n].quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); this.mx.update(dt); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true);
   }
   bend(n, ax, r) { spin(this.b[n], q3.setFromAxisAngle(ax, r)); }
   die(dir) { this.dead = .001; this.dir = dir; this.y0 = this.o.rotation.y; this.rest = {}; for (const n of ['spine_01', 'spine_03', 'neck_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) this.rest[n] = this.b[n].quaternion.clone(); const r = () => Math.random(); this.pose = { spine_01: -.1 + r() * .5, spine_03: r() * .3, neck_01: -.4 + r() * .8, thigh_l: -.2 - r() * .7, thigh_r: -r() * .5, calf_l: .3 + r() * 1, calf_r: .2 + r() * .7 }; }
@@ -67,4 +70,6 @@ export class Rig {
   lay(p, yaw) { this.dr = 0; this.dead = .99; this.y0 = yaw; this.fy = p.y; this.o.position.copy(p); this.fall(.1); }
   pos(n, v) { return this.b[n].getWorldPosition(v); }
 }
+// 左手夾護木：f 手指方向、p 掌心方向、d 掌心到中心的距離、l 手腕到中心、y 護木中心比握點高多少、c 手指彎多少、e 手肘偏向、t 拇指兩節指向
+Rig.LG = { f: [.25, .1, -.96], p: [.75, .66, 0], d: .034, l: .085, y: 0, c: .9, e: [-.7, -1, .2], t: [[-.035, .03, -.02], [-.03, .045, -.06]] };
 export { UP };

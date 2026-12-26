@@ -1,7 +1,7 @@
 // 音效全部自己算出來，沒有外部音檔（波形在 synth.js）
 export const LINES = { spot1: '發現敵人！', spot2: '有人！在那邊！', spot3: '看到他了，開火！', hear1: '什麼聲音？', hear2: '那邊有動靜。', lost1: '人呢？', lost2: '他跑去哪了？', rl1: '我在換彈！', boss1: '敢闖我的碼頭！', boss2: '給我拿下他！' };
 import { BLAST, blast, metal, shell, foot, hitwall, room, air } from './synth.js';
-const LV = { pistol: .36, smg: .3, rifle: .4, shotgun: .5, dmr: .46, sniper: .6 }, MECH = { pistol: [[.05, 3100, .16], [.09, 2300, .14]], smg: [[.045, 1900, .13]], rifle: [[.055, 2200, .1]], dmr: [[.075, 1600, .11]] };
+const LV = { pistol: .36, smg: .3, rifle: .4, shotgun: .5, dmr: .46, sniper: .6, mp: .29, bullpup: .38, battle: .44, lmg: .4, auto12: .48 }, MECH = { mp: [[.03, 2600, .12]], bullpup: [[.05, 2700, .11]], battle: [[.06, 1700, .13], [.1, 1300, .1]], lmg: [[.05, 1500, .14], [.09, 2900, .06]], auto12: [[.07, 1400, .15]], pistol: [[.05, 3100, .16], [.09, 2300, .14]], smg: [[.045, 1900, .13]], rifle: [[.055, 2200, .1]], dmr: [[.075, 1600, .11]] };
 const NOVO = ['a_lost2', 'a_rl1']; // 這兩句線上服務一直產生失敗，改用 b 的聲音
 const VOICES = [];
 export class Sfx {
@@ -24,7 +24,7 @@ export class Sfx {
   tone(f, d, v, type = 'sine', p = null, a = .004, f2, dl = 0) { if (!this.c) return; const c = this.c, [o, k] = this.out(p), t = c.currentTime + dl, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (f2) s.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * k, t + a); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(g); g.connect(o); s.start(t); s.stop(t + d + .05); }
   shot(k, p, q) { // 自己開槍加上機件聲和彈殼落地；q＝裝了消音器
     if (!this.c) return; const L = LV[k] * (this.gv ?? 1); if (q) { this.play(k, L * .2, p, 7, 1.35, 0, .05); this.noise(.09, .3 * (this.gv ?? 1), 700, 'lowpass', .8, p, 7, 0, 220); } else this.play(k, L * 1.15, p, 28, 1, 0, .5); if (p) return;
-    for (const [t, q, e] of MECH[k] || []) this.click(q, e * (this.gv ?? 1), t); if (k !== 'sniper') this.play(k === 'shotgun' ? 'hull' : 'shell', .05, null, 10, 1, .42 + Math.random() * .15);
+    for (const [t, q, e] of MECH[k] || []) this.click(q, e * (this.gv ?? 1), t); if (k !== 'sniper') this.play(k === 'shotgun' || k === 'auto12' ? 'hull' : 'shell', .05, null, 10, 1, .42 + Math.random() * .15);
   }
   step(p, v = 1, m = 0) { // 使用者要求腳步要柔和：波形本身就悶，這裡只控制大小
     if (!this.c || p && Math.hypot(p.x - this.ear.x, p.z - this.ear.z) > 42) return; this.play(m ? 'foot1' : 'foot0', (p ? .42 : .15) * v, p, p ? 13 : 5, .92 + Math.random() * .16, 0, .06);
@@ -36,11 +36,11 @@ export class Sfx {
   click(f = 2400, v = .16, dl = 0, p) { this.play('metal', v * .8, p, 6, Math.max(.4, Math.min(1.7, (f / 2300) ** .7)), dl, .12); } ui() { this.tone(900, .05, .05, 'triangle'); }
   reload(t, k) { // 時間點用換彈時間的比例
     const o = (u, f, v = .24) => this.click(f, v, u * t), slide = (u, f, v = .08, d = .11, f2) => this.noise(d, v, f, 'bandpass', 1.1, null, 0, u * t, f2), thud = (u, f = 170, v = .2) => this.tone(f, .07, v, 'sine', null, .002, f * .5, u * t);
-    if (k === 'pistol') { o(.12, 2600); slide(.15, 2400, .07); o(.52, 1500, .3); thud(.52, 230, .16); slide(.76, 3000, .1, .07); o(.82, 2900, .32); }
+    if (k === 'pistol' || k === 'mp') { o(.12, 2600); slide(.15, 2400, .07); o(.52, 1500, .3); thud(.52, 230, .16); slide(.76, 3000, .1, .07); o(.82, 2900, .32); }
     else if (k === 'smg') { o(.14, 2100); slide(.18, 1800, .07, .13); slide(.46, 1500, .06, .1); o(.55, 1200, .32); thud(.55, 200); o(.78, 2500, .22); slide(.8, 2700, .09, .09); o(.88, 1900, .34); }
     else if (k === 'shotgun') { for (let i = 0; i < 5; i++) { const u = .08 + i * .15; slide(u, 1100, .06, .07); o(u + .03, 900, .26); thud(u + .035, 150, .14); } slide(.86, 900, .16, .1, 1700); o(.89, 1000, .34); slide(.94, 1700, .16, .09, 800); o(.97, 1400, .4); thud(.97, 120, .22); }
     else if (k === 'sniper') { o(.08, 1500, .3); slide(.1, 1300, .13, .16, 2200); o(.17, 900, .34); o(.32, 800, .28); slide(.36, 700, .09, .2); o(.6, 620, .4); thud(.6, 110, .32); slide(.82, 2000, .14, .16, 1100); o(.9, 850, .42); thud(.9, 130, .25); }
-    else { const h = k === 'dmr' ? .72 : 1; o(.15, 1500 * h); slide(.19, 1300 * h, .08, .14); slide(.45, 1000 * h, .07, .12); o(.56, 900 * h, .36); thud(.56, 160 * h, .24); slide(.78, 1900 * h, .13, .1, 2600 * h); o(.83, 2000 * h, .3); o(.9, 1250 * h, .4); thud(.9, 170 * h, .16); }
+    else { const h = { dmr: .72, battle: .84, auto12: .78, lmg: .62 }[k] || 1; o(.15, 1500 * h); slide(.19, 1300 * h, .08, .14); slide(.45, 1000 * h, .07, .12); o(.56, 900 * h, .36); thud(.56, 160 * h, .24); slide(.78, 1900 * h, .13, .1, 2600 * h); o(.83, 2000 * h, .3); o(.9, 1250 * h, .4); thud(.9, 170 * h, .16); }
   }
   hit(head) { this.tone(head ? 1350 : 900, .07, .13, 'triangle', null, .003, head ? 1600 : 680); }
   kill(head) { // 擊殺：一聲重擊＋兩個上行金屬音；爆頭多一聲清脆的鈴

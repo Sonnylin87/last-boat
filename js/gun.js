@@ -2,13 +2,19 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { split } from './boxes.js';
+import { SKINS } from './data.js';
 // mp 彈匣位置、fore 左手、muz 槍口、eye 瞄準線、kick 後座感
-const SPEC = {
+export const SPEC = {
   p9: { mp: [0, -.104, 0], fore: [-.004, -.035, .012], muz: [0, .043, -.156], eye: [0, .0645, .03], pistol: 1, kick: 1.4 },
   bee: { mp: [0, .015, -.105], fore: [0, .01, -.165], muz: [0, .05, -.335], eye: [0, .1095, -.05], kick: .8 },
   k4: { mp: [0, .02, -.082], fore: [0, .012, -.25], muz: [0, .052, -.61], eye: [0, .1165, -.03], kick: 1 },
   sea: { mp: [0, .025, -.27], fore: [0, .015, -.27], muz: [0, .054, -.56], eye: [0, .0882, .0], pump: 1, kick: 2.2 },
   needle: { mp: [0, .02, -.085], fore: [0, .012, -.24], muz: [0, .05, -.84], eye: [0, .118, .13], scope: 1, kick: 1.8 },
+  crab: { mp: [0, -.085, .025], fore: [-.004, -.035, .012], muz: [0, .043, -.193], eye: [0, .0835, .03], pistol: 1, kick: .75 },
+  eel: { mp: [0, -.006, .166], fore: [0, .004, -.2], muz: [0, .046, -.502], eye: [0, .1052, -.03], kick: .85 },
+  bull: { mp: [0, .014, -.088], fore: [0, .0, -.225], muz: [0, .046, -.594], eye: [0, .1036, -.022], kick: 1.35 },
+  whale: { mp: [0, .012, -.1], fore: [0, .005, -.255], muz: [0, .05, -.717], eye: [0, .1232, -.02], kick: 1 },
+  clam: { mp: [0, .018, -.09], fore: [0, .01, -.24], muz: [0, .05, -.568], eye: [0, .1093, -.03], kick: 1.8 },
   horn: { mp: [0, .018, -.095], fore: [0, .008, -.29], muz: [0, .05, -1.08], eye: [0, .124, .16], scope: 1, bolt: 1, kick: 2.6 },
 };
 SPEC.knife = { mp: [0, 0, 0], fore: [-.2, -.05, .02], muz: [0, .02, -.27], eye: [0, .06, .03], pistol: 1, knife: 1, kick: 1, hold: { w: [.02, .09, .056], f: [0, -.95, -.3], p: [.8, -1, .6], c: 1.4, b: .8, t: [['thumb_01', -.012, .03, -.004], ['thumb_02', -.02, .004, .01]] } };
@@ -20,13 +26,23 @@ export const loadGuns = () => Promise.all([...Object.keys(SPEC).filter((k) => k 
   if (id === 'k4' || id === 'bee') split(o.body.geometry, (b) => b.min.y > .078 && b.min.z > -.095 && b.max.z < .005 ? 1 : id === 'k4' && b.max.y < .0225 && b.min.z > -.3 && b.max.z < -.24 ? 2 : 0).forEach((g, i) => { if (!i) { o.body.geometry = g; return; } const q = o[i > 1 ? 'fg' : 'opt'] = o.body.clone(); q.geometry = g; });
 }));
 // 配件裝在哪：muz 槍口、opt 導軌頂、grip 護木下緣、side 側面（最後一個數字是放大倍率或「裝在下面」）
-const MT = {
+export const MT = {
+  crab: { muz: [0, .043, -.186], side: [0, .0115, -.09], under: 1 }, eel: { muz: [0, .046, -.49], opt: [0, .0791, -.035], grip: [0, .0142, -.2], side: [-.0215, .05, -.2] }, bull: { muz: [0, .046, -.582], opt: [0, .0775, -.022], side: [-.0225, .032, -.24] }, whale: { muz: [0, .05, -.705], opt: [0, .0971, -.025], side: [-.0228, .042, -.28] }, clam: { muz: [0, .05, -.555], opt: [0, .0833, -.03], grip: [0, .0232, -.26], side: [-.0248, .05, -.31] },
   p9: { muz: [0, .043, -.15], side: [0, .0095, -.11], under: 1 }, bee: { muz: [0, .05, -.327], opt: [0, .0838, -.045], grip: [0, .0218, -.2], side: [-.0195, .048, -.205] }, k4: { muz: [0, .052, -.602], opt: [0, .0823, -.03], grip: [0, .0257, -.268], side: [-.0215, .05, -.325] },
   sea: { muz: [0, .054, -.55], opt: [0, .0798, -.045], side: [-.0168, .04, -.45] }, needle: { muz: [0, .05, -.83], side: [-.0203, .045, -.35] }, horn: { muz: [0, .05, -1.067], big: 1.2, side: [-.0245, .043, -.43] },
 };
 const LEN = { sup: .1225, brake: .05, choke: .045 }, mod = (n) => { const g = new THREE.Group(); g.add(M.mods[n].clone()); if (M.mods[n + 'l']) g.add(M.mods[n + 'l'].clone()); return g; };
+// 槍皮：從三個方向把花紋貼上去，金屬零件保留原色
+const skT = {}, skM = new Map(); let skCb = null; export const onSkin = (f) => { skCb = f; };
+function skinTex(k) { if (skT[k]) return skT[k]; const t = skT[k] = new THREE.TextureLoader().load(`assets/skins/${k}.webp`, () => skCb?.()); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function skinMat(m, k) {
+  const id = m.uuid + k; let q = skM.get(id); if (q) return q; q = m.clone(); skM.set(id, q); const t = { value: skinTex(k) }, r = SKINS[k].r;
+  q.onBeforeCompile = (s) => { s.uniforms.tSk = t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk, vSn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk = position; vSn = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tSk; varying vec3 vSk, vSn;').replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+    { vec3 w = pow(abs(normalize(vSn)), vec3(5.)); w /= w.x + w.y + w.z; vec3 q = vSk * 4.6 + .37; vec3 p = texture2D(tSk, q.zy).rgb * w.x + texture2D(tSk, q.zx).rgb * w.y + texture2D(tSk, q.xy).rgb * w.z; float l = dot(diffuseColor.rgb, vec3(.333)), k = 1. - smoothstep(.72, .88, metalnessFactor) * .9; diffuseColor.rgb = mix(diffuseColor.rgb, p * clamp(.62 + l * 5., .7, 1.3), k); metalnessFactor = mix(metalnessFactor, ${r > 3 ? '.35' : '.08'}, k); roughnessFactor = mix(roughnessFactor, ${r > 3 ? '.3' : '.48'}, k); }`); }; q.customProgramCacheKey = () => 'skin' + (r > 3 ? 1 : 0); return q;
+}
 // lo＝敵人手上和地上用的簡化版；mods＝{ muz:'sup', … }
-export function gun(id, lo, mods) {
+export function gun(id, lo, mods, skin) { const o = gun_(id, lo, mods); if (skin && Object.hasOwn(SKINS, skin) && id !== 'knife') { const own = new Set(Object.values(M[id]).map((m) => m.material)); o.o.traverse((m) => { if (m.isMesh && m.material.map && own.has(m.material)) m.material = skinMat(m.material, skin); }); } return o; }
+function gun_(id, lo, mods) {
   if (id === 'knife') return { o: mod('knife'), mag: new THREE.Group(), bolt: null, s: SPEC.knife, id };
   const t = MT[id], m = mods || {}, s = { ...SPEC[id] }, g = new THREE.Group(); let mag = null, bolt = null;
   if (lo) g.add(M[id].lod.clone()); else for (const k in M[id]) { if (k === 'lod' || m.opt && (k === 'opt' || k === 'lens') || m.grip && k === 'fg') continue; const q = M[id][k].clone(); if (k === 'mag') { mag = m.mag === 'drum' ? mod('drum') : q; mag.position.fromArray(s.mp); if (m.mag === 'exmag') q.scale.y = 1.42; if (m.mag === 'fmag') { const r = mod('pull'); q.geometry.boundingBox || q.geometry.computeBoundingBox(); const b = q.geometry.boundingBox, P = q.geometry.attributes.position; let z = 0, n = 0; for (let i = 0; i < P.count; i++) if (P.getY(i) < b.min.y + .012) { z += P.getZ(i); n++; } r.position.set(0, b.min.y - .001, z / n); q.add(r); } g.add(mag); continue; } if (k === 'bolt') bolt = q; g.add(q); }

@@ -1,16 +1,41 @@
 // 存檔與裝備規則
-import { ITEMS, UPG, TASKS } from './data.js';
-import { mk, grid, add, del, D, fits, tidy, stow, take, count, modKey } from './grid.js';
+import { ITEMS, UPG, TASKS, SKINS, PITY, MAPIDS, grades } from './data.js';
+import { mk, grid, add, del, D, fits, tidy, stow, take, count, modKey, gunOf, cleanMods } from './grid.js';
 const KEY = 'lastboat1';
 export let S = null;
 const fresh = () => { const s = { v: 1, hero: 'wind', map: 'harbor', money: 12000, stash: grid(10, 10), eq: { main: null, main2: null, side: null, helm: null, armor: null, bag: null }, bag: grid(4, 2), safe: grid(2, 1), up: { stash: 0, safe: 0, hand: 0, body: 0 }, prog: {}, done: {}, stat: { raid: 0, out: 0, kill: 0, best: 0 }, opt: { sens: 1, vol: .8, q: '' } };
   s.eq.main = mk('bee', 1, { mag: 32 }); s.eq.side = mk('p9', 1, { mag: 15 }); s.eq.armor = mk('ar1'); s.eq.bag = mk('bg1'); s.bag = grid(5, 4); add(s.bag, mk('a9', 90)); add(s.bag, mk('a9', 60)); add(s.bag, mk('bandage', 3)); add(s.stash, mk('k4', 1, { mag: 30 })); add(s.stash, mk('a556', 90)); add(s.stash, mk('ar1')); add(s.stash, mk('medkit')); add(s.stash, mk('he1')); add(s.stash, mk('plate', 2)); return s; };
-export function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* 無痕模式 */ } if (!S || S.v !== 1) S = fresh();
-  if (!S.hero) S.hero = 'wind'; if (!['harbor', 'airport', 'valley'].includes(S.map)) S.map = 'harbor'; if (!('main2' in S.eq)) S.eq.main2 = null; // 舊存檔沒有第二把主武器
+// 每次開遊戲都另存一份上次的存檔（_b）；主檔壞掉就自動用它
+const parse = (k) => { try { const o = JSON.parse(localStorage.getItem(k)); return o && o.v === 1 && o.stash && o.eq ? o : null; } catch { return null; } };
+export const treasure = (d) => !d.slot && !d.ammo && !d.use && !d.mod && !d.card;
+const rid = (n, c) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => c[b % c.length]).join('');
+// 補上新版才有的欄位，舊存檔直接能用
+function fill(o) { if (!/^[a-z0-9]{10}$/.test(o.uid || '')) o.uid = rid(10, 'abcdefghjkmnpqrstuvwxyz23456789'); if (!/^[1-9]\d{5}$/.test(o.room || '')) o.room = rid(1, '123456789') + rid(5, '0123456789'); o.fr ||= []; o.skins ||= {}; o.book ||= {}; o.show = Array.from({ length: 12 }, (_, i) => o.show?.[i] || null); return o; }
+export function load() { let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* 無痕模式 */ } S = parse(KEY); if (S) { try { localStorage.setItem(KEY + '_b', raw); } catch { /* 空間不夠就算了 */ } } else { try { if (raw) localStorage.setItem(KEY + '_bad', raw); } catch { /* 同上 */ } S = parse(KEY + '_b') || fresh(); } fill(S); navigator.storage?.persist?.().catch(() => {});
+  if (!S.hero) S.hero = 'wind'; if (!MAPIDS.includes(S.map)) S.map = 'harbor'; if (!('main2' in S.eq)) S.eq.main2 = null; // 舊存檔沒有第二把主武器
   // 本機作弊：?money=1000000 加錢一次，加完就把網址改回來，重新整理不會再加
   const u = new URL(location.href), m = Math.floor(+u.searchParams.get('money')); if (m > 0 && /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)$/.test(u.hostname)) { S.money = Math.min(1e9, S.money + m); save(); u.searchParams.delete('money'); history.replaceState(null, '', u); } return S; }
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同上 */ } };
-export const reset = () => { S = fresh(); save(); };
+export const save = (bk) => { try { if (bk) { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '_b', o); } localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同上 */ } };
+export const reset = () => { const { uid, room, fr } = S; S = fill({ ...fresh(), uid, room, fr }); save(1); }; // 好友和帳號編號留著，舊進度在備份裡
+export function logBook() { for (const i of [...carried(), ...S.stash.items]) if (treasure(D(i))) S.book[i.id] = 1; for (const k of S.show) if (k) S.book[k] = 1; }
+// 存檔碼：壓縮後的 JSON。讀進來時每一欄都檢查，不認得的丟掉
+const flow = async (b, t) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(t)).arrayBuffer());
+export async function packSave() { const z = await flow(new TextEncoder().encode(JSON.stringify({ ...S, name: localStorage.lastboat_name || '' })), new CompressionStream('gzip')); let t = ''; for (const c of z) t += String.fromCharCode(c); return 'LB1.' + btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+const nm = (v, a, b, d = a) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+function cleanItem(i) { if (!i || !has(ITEMS, i.id)) return null; const d = ITEMS[i.id], it = mk(i.id, Math.floor(nm(i.n, 1, d.stack || 1)), { x: Math.floor(nm(i.x, 0, 99)), y: Math.floor(nm(i.y, 0, 99)), rot: i.rot ? 1 : 0 }); if (d.gun) { const m = cleanMods(i.id, i.mods); if (m) it.mods = m; it.mag = Math.floor(nm(i.mag, 0, gunOf(it).mag)); if (grades(d.gun.ammo).includes(i.am)) it.am = i.am; if (has(SKINS, i.skin)) it.skin = i.skin; } if (d.dur) it.dur = nm(i.dur, 0, d.dur, d.dur); return it; }
+function cleanGrid(g, w, h) { const o = grid(w, h); for (const i of (Array.isArray(g?.items) ? g.items : []).slice(0, 600)) { const it = cleanItem(i); if (it) fits(o, it, it.x, it.y, it.rot) ? o.items.push(it) : add(o, it); } return o; }
+export function cleanSave(o) {
+  if (!o || o.v !== 1 || !o.stash || !o.eq) throw Error('這不是末班船的存檔碼'); const s = fresh(), lv = {}; for (const k in UPG) lv[k] = Math.floor(nm(o.up?.[k], 0, UPG[k].c.length)); s.up = lv; s.money = Math.floor(nm(o.money, 0, 1e12)); if (/^[a-z]{1,12}$/.test(o.hero || '')) s.hero = ['wind', 'owl', 'rock', 'doc'].includes(o.hero) ? o.hero : 'wind'; if (MAPIDS.includes(o.map)) s.map = o.map;
+  for (const k in s.eq) { const it = cleanItem(o.eq[k]); s.eq[k] = it && ITEMS[it.id].slot === (k === 'main2' ? 'main' : k) ? it : null; if (s.eq[k]) { delete it.x; delete it.y; delete it.rot; } } s.stash = cleanGrid(o.stash, 10, UPG.stash.v[lv.stash]); s.bag = cleanGrid(o.bag, ...(s.eq.bag ? ITEMS[s.eq.bag.id].cap : [4, 2])); s.safe = cleanGrid(o.safe, ...UPG.safe.v[lv.safe]);
+  for (const t of TASKS) { if (o.done?.[t.id]) s.done[t.id] = 1; if (o.prog?.[t.k]) s.prog[t.k] = nm(o.prog[t.k], 0, 1e12); } for (const k in s.stat) s.stat[k] = Math.floor(nm(o.stat?.[k], 0, 1e12)); const p = o.opt || {}; Object.assign(s.opt, { sens: nm(p.sens, .3, 2.5, 1), vol: nm(p.vol, 0, 1, .8), auto: p.auto === 0 ? 0 : 1, q: ['low', 'mid', 'high'].includes(p.q) ? p.q : '' }); if ('gun' in p) s.opt.gun = nm(p.gun, 0, 1.4, 1);
+  if (Array.isArray(o.gifts)) s.gifts = o.gifts.filter((g) => /^[0-9a-f]{8}$/.test(g)).slice(0, 50); if (o.last?.eq) { const eq = {}, it = {}; for (const k in s.eq) if (has(ITEMS, o.last.eq[k])) eq[k] = o.last.eq[k]; for (const k in o.last.it || {}) if (has(ITEMS, k)) it[k] = Math.floor(nm(o.last.it[k], 0, 999)); s.last = { eq, it }; }
+  s.uid = o.uid; s.room = o.room; s.pity = Math.floor(nm(o.pity, 0, PITY - 1)); s.skins = {}; for (const k in o.skins || {}) if (has(SKINS, k)) s.skins[k] = 1; s.book = {}; for (const k in o.book || {}) if (has(ITEMS, k) && treasure(ITEMS[k])) s.book[k] = 1; s.show = (Array.isArray(o.show) ? o.show : []).map((k) => has(ITEMS, k) && treasure(ITEMS[k]) ? k : null);
+  s.fr = (Array.isArray(o.fr) ? o.fr : []).slice(0, 60).filter((f) => /^[a-z0-9]{10}$/.test(f?.id || '')).map((f) => ({ id: f.id, n: String(f.n || '玩家').slice(0, 12), h: /^[a-z]{1,8}$/.test(f.h) ? f.h : 'wind', room: /^\d{6}$/.test(f.room) ? f.room : '', t: nm(f.t, 0, 1e14), c: Math.floor(nm(f.c, 0, 1e6)), sc: (Array.isArray(f.sc) ? f.sc : []).filter((k) => has(ITEMS, k)).slice(0, 12) })); return fill(s);
+}
+export async function readSave(t) {
+  if (t === 'old') { const o = parse(KEY + '_b'); if (!o) throw Error('還沒有備份'); return cleanSave(o); } t = t.replace(/\s+/g, ''); if (!t.startsWith('LB1.') || t.length > 400000) throw Error('存檔碼不完整或貼錯了');
+  let o; try { const b = atob(t.slice(4).replace(/-/g, '+').replace(/_/g, '/')), z = Uint8Array.from(b, (c) => c.charCodeAt(0)); o = JSON.parse(new TextDecoder().decode(await flow(z, new DecompressionStream('gzip')))); } catch { throw Error('存檔碼不完整或貼錯了'); } const s = cleanSave(o); if (typeof o.name === 'string' && o.name) localStorage.lastboat_name = o.name.slice(0, 8); return s;
+}
 export const setS = (o) => { S = o; };
 export const up = (k) => UPG[k].v[S.up[k]];
 export function applyUp() { S.stash.h = up('stash'); [S.safe.w, S.safe.h] = up('safe'); }
