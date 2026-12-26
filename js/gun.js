@@ -33,6 +33,7 @@ export function gun(id, lo, mods) {
   if (m.muz) { const q = mod(m.muz); q.position.fromArray(t.muz); if (t.big) q.scale.set(t.big, t.big, 1); g.add(q); s.muz = [t.muz[0], t.muz[1], t.muz[2] - LEN[m.muz]]; }
   if (m.side) { const q = mod(m.side); q.position.fromArray(t.side); if (t.under) q.rotation.z = Math.PI / 2; g.add(q); }
   if (!lo && m.opt) { const q = mod(m.opt); q.position.fromArray(t.opt); g.add(q); s.eye = [0, t.opt[1] + (m.opt === 'x4' ? .036 : .033), t.opt[2] + (m.opt === 'x4' ? .04 : .01)]; }
-  if (!lo && m.grip) { const q = mod(m.grip); q.position.fromArray(t.grip); g.add(q); s.fore = [0, t.grip[1] - .012, t.grip[2] + .018]; }
+  if (!lo && m.grip) { const q = mod(m.grip); q.position.fromArray(t.grip); g.add(q); s.vg = m.grip === 'vgrip'; s.fore = s.vg ? [0, t.grip[1] - .046, t.grip[2]] : [0, t.grip[1] - .012, t.grip[2] + .018]; } else if (!lo && id === 'k4') { s.vg = 1; s.fore = [0, -.022, -.27]; }
+  if (mag && !s.pump) { const b = new THREE.Box3().setFromObject(mag), p = mag.position; s.mh = [0, b.min.y - p.y + (s.pistol ? .02 : .05), (b.min.z + b.max.z) / 2 - p.z]; if (!s.pistol && s.mh[1] > -.05) s.mh[1] = -.05; s.mr = m.mag === 'drum' ? .05 : s.pistol ? .012 : .014; }
   return { o: g, mag, bolt, s, id };
 }

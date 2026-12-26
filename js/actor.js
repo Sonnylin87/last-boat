@@ -34,15 +34,19 @@ export class Rig {
     const F = this['f' + s], Sd = this['s' + s], bas = (f1, s1) => q1.clone().setFromRotationMatrix(m1.makeBasis(f1, s1, V().crossVectors(f1, s1))), want = bas(f.clone().normalize(), sd.clone().addScaledVector(f, -sd.dot(f)).normalize()), have = bas(F, Sd).invert(), w = want.multiply(have); h.parent.getWorldQuaternion(q2).invert(); h.quaternion.copy(q2.multiply(w)); h.updateMatrixWorld(true);
   }
   curl(s, k, idx = k) { const h = this.b['hand_' + s], qh = h.getWorldQuaternion(Q()), f = this['f' + s].clone().applyQuaternion(qh), sd = this['s' + s].clone().applyQuaternion(qh), palm = V().crossVectors(f, sd).multiplyScalar(s === 'r' ? 1 : -1), ax = V().crossVectors(f, palm); for (const n of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) spin(this.b[`${n}_${j}_${s}`], q3.setFromAxisAngle(ax, (n === 'index' ? idx : k) * (j === '01' ? .75 : 1))); spin(this.b['thumb_02_' + s], q3.setFromAxisAngle(f, s === 'r' ? .3 : -.3)); }
+  // 左手：從托著護木（k＝0）到整隻手握成拳（k＝1，握把、彈匣、手榴彈）；c 是握住的中心點、q 是物體的方向、r 是物體的粗細
+  left(lo, k, P, R, fingers, r = .016) {
+    const mix = (a, b) => a.lerp(b, k), w = mix(P(lo[0] - .055, lo[1] - .055, lo[2] + .05), P(lo[0] - .012 - r, lo[1] - .004, lo[2] + .088)); this.arm('l', w, mix(R(.75, .45, -.62), R(.12, .02, -1)), mix(R(.62, 0, .75), R(0, -1, -.1)), mix(R(-.7, -1, .2), R(-.8, -1, .5))); if (fingers) { this.curl('l', .75 + (1.3 - r * 12 - .75) * k); if (k > .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(lo[0] + .004, lo[1] + .036, lo[2] + .03)); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(lo[0] + .01 + r, lo[1] + .03, lo[2] - .01)); } }
+  }
   // 雙手握住 this.gun（槍已經放好位置）
-  grip(lo = null, fingers) {
+  grip(lo = null, fingers, fist = 0, r) {
     const g = this.gun, G = g.o, s = g.s, qg = G.getWorldQuaternion(Q()), P = (x, y, z) => G.localToWorld(V().set(x, y, z)), R = (x, y, z) => V().set(x, y, z).applyQuaternion(qg);
     if (s.knife) { // 拳握：刀柄橫過掌心，食指靠護手、小指靠刀尾，拇指壓在旁邊
       const h = s.hold; this.arm('r', P(...h.w), R(...h.f), R(0, 0, 1), R(...h.p)); this.curl('r', h.c, h.c); for (const [n, x, y, z] of h.t) aim(this.b[n + '_r'], this.b[n === 'thumb_01' ? 'thumb_02_r' : 'thumb_03_r'].getWorldPosition(V()), P(x, y, z)); spin(this.b.thumb_03_r, q3.setFromAxisAngle(R(0, 0, 1), h.b));
-      if (lo) { this.arm('l', P(lo[0] - .055, lo[1] - .055, lo[2] + .05), R(.75, .45, -.62), R(.62, 0, .75), R(-.7, -1, .2)); if (fingers) this.curl('l', .75); } return;
+      if (lo) this.left(lo, fist, P, R, fingers, r); return;
     }
     this.arm('r', P(.03, -.045, .085), R(-.12, .12, -1), R(0, -1, -.12), R(.8, -1, .3)); if (fingers) this.curl('r', 1.05, .5);
-    const fp = lo || s.fore; if (s.pistol && !lo) { this.arm('l', P(-.05, -.07, .06), R(.45, .12, -1), R(.1, -1, -.1), R(-.8, -1, .3)); if (fingers) this.curl('l', 1.0); } else { this.arm('l', P(fp[0] - .055, fp[1] - .055, fp[2] + .05), R(.75, .45, -.62), R(.62, 0, .75), R(-.7, -1, .2)); if (fingers) this.curl('l', .75); }
+    const fp = lo || s.fore; if (s.pistol && !lo) { this.arm('l', P(-.05, -.07, .06), R(.45, .12, -1), R(.1, -1, -.1), R(-.8, -1, .3)); if (fingers) this.curl('l', 1.0); } else { this.left(fp, lo ? fist : +!!s.vg, P, R, fingers, r); }
   }
   play(n) { this.cur = this.a[n] ? n : n === 'sprint' ? 'jog' : 'idle'; }
   update(dt, v = 0) {
