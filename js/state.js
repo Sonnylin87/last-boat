@@ -45,3 +45,6 @@ export const carried = () => [...Object.values(S.eq).filter(Boolean), ...S.bag.i
 export const prog = (k, n, max) => { S.prog[k] = max ? Math.max(S.prog[k] || 0, n) : (S.prog[k] || 0) + n; };
 export const tprog = (t) => Math.min(t.n, S.prog[t.k] || 0);
 export { TASKS, del };
+// 禮物連結 ?gift=代碼：每個瀏覽器只能領一次；這裡只放代碼的雜湊值
+const GIFT = { 'ef11b2ae001322222772d3f2a751d34475b388a9989060f3b25d83a20c6863cc': 10000000 };
+export async function gift() { const u = new URL(location.href), c = u.searchParams.get('gift'); if (!c || !crypto.subtle) return 0; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map((b) => b.toString(16).padStart(2, '0')).join(''), n = GIFT[h]; u.searchParams.delete('gift'); history.replaceState(null, '', u); if (!n) return 0; const id = h.slice(0, 8); if (S.gifts?.includes(id)) return -1; (S.gifts ||= []).push(id); S.money += n; save(); return n; }
