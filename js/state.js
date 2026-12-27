@@ -70,6 +70,8 @@ export const carried = () => [...Object.values(S.eq).filter(Boolean), ...S.bag.i
 export const prog = (k, n, max) => { S.prog[k] = max ? Math.max(S.prog[k] || 0, n) : (S.prog[k] || 0) + n; };
 export const tprog = (t) => Math.min(t.n, S.prog[t.k] || 0);
 export { TASKS, del };
-// 禮物連結 ?gift=代碼：每個瀏覽器只能領一次；這裡只放代碼的雜湊值
-const GIFT = { 'ef11b2ae001322222772d3f2a751d34475b388a9989060f3b25d83a20c6863cc': 10000000 };
-export async function gift() { const u = new URL(location.href), c = u.searchParams.get('gift'); if (!c || !crypto.subtle) return 0; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map((b) => b.toString(16).padStart(2, '0')).join(''), n = GIFT[h]; u.searchParams.delete('gift'); history.replaceState(null, '', u); if (!n) return 0; const id = h.slice(0, 8); if (S.gifts?.includes(id)) return -1; (S.gifts ||= []).push(id); S.money += n; save(); return n; }
+// 禮物連結 ?gift=代碼、設定頁輸入序號：每份存檔各領一次；這裡只放代碼的雜湊值
+const GIFT = { 'ef11b2ae001322222772d3f2a751d34475b388a9989060f3b25d83a20c6863cc': 10000000, '30261b4f960ce6a0f448d9bd5bb77c73fbe4d188e953e036c30c5f361760954f': 1000000 };
+// 回傳金額；0 = 沒有這個序號，-1 = 領過了，-2 = 這個網址不能驗證（不是 https）
+export async function redeem(c) { if (!crypto.subtle) return -2; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map((b) => b.toString(16).padStart(2, '0')).join(''), n = Object.hasOwn(GIFT, h) ? GIFT[h] : 0; if (!n) return 0; const id = h.slice(0, 8); if (S.gifts?.includes(id)) return -1; (S.gifts ||= []).push(id); S.money += n; save(); return n; }
+export async function gift() { const u = new URL(location.href), c = u.searchParams.get('gift'); if (!c || !crypto.subtle) return 0; u.searchParams.delete('gift'); history.replaceState(null, '', u); return redeem(c); }
