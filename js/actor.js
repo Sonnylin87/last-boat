@@ -8,7 +8,7 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), a = V(), 
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 const rbs = new Map(), rb = (...a) => { const k = a.join(); if (!rbs.has(k)) rbs.set(k, new RoundedBoxGeometry(a[0], a[1], a[2], 3, a[3])); return rbs.get(k); }; // 裝備方塊共用
 const mats = new Map(); const cm = (m, plain) => { const key = m.uuid + (plain ? 'p' : ''); if (!mats.has(key)) { const n = m.clone(); if (n.transparent) { n.transparent = false; n.depthWrite = true; n.alphaTest = .35; n.side = THREE.DoubleSide; } if (m.name === 'g_glow') { const g = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.8, 1.8, 1.8) }); mats.set(key, g); return g; } n.vertexColors = true; { const kd = /skin|hair|brow|lash|poly|short\d|bob|pony|long\d/.test(m.name) ? 'char' : /hard|metal|glass|shoes/.test(m.name) ? 'hard' : 'gear'; plain ? studio(n, kd) : shade(n, 0, kd); } mats.set(key, n); } return mats.get(key); };
-export function spin(bn, q) { bn.parent.getWorldQuaternion(q1); q2.copy(q1).invert().multiply(q).multiply(q1); bn.quaternion.premultiply(q2); bn.updateMatrixWorld(true); } // 以世界座標旋轉一根骨頭
+export function spin(bn, q) { bn.parent.getWorldQuaternion(q1); q2.copy(q1).invert().multiply(q).multiply(q1); bn.quaternion.premultiply(q2).normalize(); bn.updateMatrixWorld(true); } // 以世界座標旋轉一根骨頭
 export const aim = (bn, from, to) => { bn.getWorldPosition(c); a.copy(from).sub(c).normalize(); b.copy(to).sub(c).normalize(); spin(bn, q3.setFromUnitVectors(a, b)); };
 export class Rig {
   constructor(src, plain) {
@@ -57,8 +57,8 @@ export class Rig {
   // dir＝移動方向和面對方向差幾度（弧度）；腳步由 gait.js 用算的，不用動作檔
   update(dt, v = 0, dir = 0) {
     if (this.dead) return this.fall(dt); for (const n in this.a) { const t = n === this.cur ? 1 : 0, w = this.w[n] = damp(this.w[n] ?? t, t, 9, dt); this.a[n].setEffectiveWeight(w < .01 ? 0 : w); if (n === 'walk') this.a[n].timeScale = Math.min(2, Math.max(.6, v / 1.35)); if (n === 'jog') this.a[n].timeScale = Math.min(1.5, Math.max(.7, v / 2.9)); }
-    // 動畫沒動到的骨頭不會自己歸位，先還原再疊上彎腰、歪頭，免得越彎越多
-    this.bs ||= ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'].filter((n) => this.b[n]).map((n) => [this.b[n], this.b[n].quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); legs(this, 0); this.mx.update(dt); legs(this, 1); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true); gait(this, dt, v, dir);
+    // 動畫沒動到的骨頭不會自己歸位，全部先還原再疊上彎腰、歪頭、握拳，免得越彎越多（漏掉手指時，隊友拿刀十幾秒模型就會炸開、滿畫面亂閃）
+    this.bs ||= Object.values(this.b).map((o) => [o, o.quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); legs(this, 0); this.mx.update(dt); legs(this, 1); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true); gait(this, dt, v, dir);
   }
   bend(n, ax, r) { spin(this.b[n], q3.setFromAxisAngle(ax, r)); }
   die(dir) { this.dead = .001; this.dir = dir; this.y0 = this.o.rotation.y; this.rest = {}; for (const n of ['spine_01', 'spine_03', 'neck_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) this.rest[n] = this.b[n].quaternion.clone(); const r = () => Math.random(); this.pose = { spine_01: -.1 + r() * .5, spine_03: r() * .3, neck_01: -.4 + r() * .8, thigh_l: -.2 - r() * .7, thigh_r: -r() * .5, calf_l: .3 + r() * 1, calf_r: .2 + r() * .7 }; }
