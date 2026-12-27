@@ -37,7 +37,7 @@ export class Foe {
   // 隊員的畫面：位置和動作由房主送來
   follow(dt) {
     const G = this.G, n = this.n, far = this.p.distanceTo(G.P.p); this.rig.o.visible = this.gun.o.visible = far < 110; if (this.dead) return this.drop(dt); this.p.x = damp(this.p.x, n.x, 11, dt); this.p.y = damp(this.p.y, n.y, 11, dt); this.p.z = damp(this.p.z, n.z, 11, dt); this.yaw += wrap(n.yaw - this.yaw) * (1 - Math.exp(-12 * dt)); this.v = n.v; this.pain -= dt; this.eye.set(this.p.x, this.p.y + 1.62, this.p.z);
-    if (this.v > .25 && (this.walkT += this.v * dt) > (this.v > 2.6 ? 1.5 : .8)) { this.walkT = 0; G.sfx.step(this.p, this.v > 2.6 ? 1.7 : 1.1); } this.show(dt, n.a, far, null, 0);
+    if (this.v > .25 && (this.walkT += this.v * dt) > (this.v > 2.6 ? 1.5 : .8)) { this.walkT = 0; G.sfx.step(this.p, this.v > 2.6 ? 1.7 : 1.1, G.surf(this.p)); } this.show(dt, n.a, far, null, 0);
   }
   update(dt) {
     if (this.net) return this.follow(dt);

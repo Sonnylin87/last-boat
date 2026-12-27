@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { shade } from './map.js';
+import { shade, studio } from './map.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), a = V(), b = V(), c = V(), d = V(), e = V(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 const rbs = new Map(), rb = (...a) => { const k = a.join(); if (!rbs.has(k)) rbs.set(k, new RoundedBoxGeometry(a[0], a[1], a[2], 3, a[3])); return rbs.get(k); }; // 裝備方塊共用
-const mats = new Map(); const cm = (m, plain) => { const key = m.uuid + (plain ? 'p' : ''); if (!mats.has(key)) { const n = m.clone(); if (n.transparent) { n.transparent = false; n.depthWrite = true; n.alphaTest = .35; n.side = THREE.DoubleSide; } if (m.name === 'g_glow') { const g = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.8, 1.8, 1.8) }); mats.set(key, g); return g; } n.vertexColors = true; if (!plain) shade(n, 0, n.map ? 'char' : /hard|metal|glass/.test(m.name) ? 'hard' : 'gear'); mats.set(key, n); } return mats.get(key); };
+const mats = new Map(); const cm = (m, plain) => { const key = m.uuid + (plain ? 'p' : ''); if (!mats.has(key)) { const n = m.clone(); if (n.transparent) { n.transparent = false; n.depthWrite = true; n.alphaTest = .35; n.side = THREE.DoubleSide; } if (m.name === 'g_glow') { const g = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.8, 1.8, 1.8) }); mats.set(key, g); return g; } n.vertexColors = true; { const kd = /skin|hair|brow|lash|poly|short\d|bob|pony|long\d/.test(m.name) ? 'char' : /hard|metal|glass|shoes/.test(m.name) ? 'hard' : 'gear'; plain ? studio(n, kd) : shade(n, 0, kd); } mats.set(key, n); } return mats.get(key); };
 export function spin(bn, q) { bn.parent.getWorldQuaternion(q1); q2.copy(q1).invert().multiply(q).multiply(q1); bn.quaternion.premultiply(q2); bn.updateMatrixWorld(true); } // 以世界座標旋轉一根骨頭
 const aim = (bn, from, to) => { bn.getWorldPosition(c); a.copy(from).sub(c).normalize(); b.copy(to).sub(c).normalize(); spin(bn, q3.setFromUnitVectors(a, b)); };
 export class Rig {
@@ -38,7 +38,7 @@ export class Rig {
   left(lo, k, P, R, fingers, r = .016) {
     // k＝0：手掌從左邊夾住護木，手背朝外、手指從下面繞到右邊、拇指壓在上緣往前
     const G = Rig.LG, f = V().set(...G.f).normalize(), p = V().set(...G.p), n = p.addScaledVector(f, -p.dot(f)).normalize(), s0 = V().crossVectors(f, n), c0 = [lo[0] - n.x * G.d - f.x * G.l, lo[1] + G.y - n.y * G.d - f.y * G.l, lo[2] - n.z * G.d - f.z * G.l];
-    const mix = (a, b) => a.lerp(b, k), w = mix(P(...c0), P(lo[0] - .012 - r, lo[1] - .004, lo[2] + .088)); this.arm('l', w, mix(R(f.x, f.y, f.z), R(.12, .02, -1)), mix(R(s0.x, s0.y, s0.z), R(0, -1, -.1)), mix(R(...G.e), R(-.8, -1, .5))); if (fingers) { this.curl('l', G.c + (1.3 - r * 12 - G.c) * k); if (k <= .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(...G.t[0].map((v, i) => v + lo[i]))); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(...G.t[1].map((v, i) => v + lo[i]))); } if (k > .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(lo[0] + .004, lo[1] + .036, lo[2] + .03)); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(lo[0] + .01 + r, lo[1] + .03, lo[2] - .01)); } }
+    const mix = (a, b) => a.lerp(b, k), w = mix(P(...c0), P(lo[0] - .012 - r, lo[1] - .004, lo[2] + .088)); this.arm('l', w, mix(R(f.x, f.y, f.z), R(.12, .02, -1)), mix(R(s0.x, s0.y, s0.z), R(0, -1, -.1)), mix(R(...(this.ge || G.e)), R(-.8, -1, .5))); if (fingers) { this.curl('l', G.c + (1.3 - r * 12 - G.c) * k); if (k <= .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(...G.t[0].map((v, i) => v + lo[i]))); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(...G.t[1].map((v, i) => v + lo[i]))); } if (k > .5) { aim(this.b.thumb_01_l, this.b.thumb_02_l.getWorldPosition(V()), P(lo[0] + .004, lo[1] + .036, lo[2] + .03)); aim(this.b.thumb_02_l, this.b.thumb_03_l.getWorldPosition(V()), P(lo[0] + .01 + r, lo[1] + .03, lo[2] - .01)); } }
   }
   // 雙手握住 this.gun（槍已經放好位置）
   grip(lo = null, fingers, fist = 0, r) {

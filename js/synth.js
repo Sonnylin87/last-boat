@@ -13,6 +13,8 @@ export const BLAST = {
   lmg: { T: 4.4, b: 1.2, n: .95, f: 4000, d: .066, crack: .24, tail: 1.5, tv: .16, ref: [[.07, .17], [.19, .11]], drive: 2.1 },
   auto12: { T: 6.5, b: 1.35, n: 1.05, f: 3100, d: .09, crack: 0, tail: 1.3, tv: .16, ref: [[.06, .18], [.18, .11]], drive: 2.2 },
   dmr: { T: 5, b: 1.15, n: 1.05, f: 5600, d: .075, crack: .36, tail: 1.9, tv: .16, ref: [[.09, .18], [.24, .13]], drive: 2.2 },
+  boom: { T: 15, b: 2, n: 1.25, f: 1700, d: .24, crack: 0, tail: 3.2, tv: .34, ref: [[.11, .26], [.34, .2], [.7, .12]], drive: 2.4 },
+  far: { T: 10, b: 1.1, n: .55, f: 620, d: .15, crack: 0, tail: 2.6, tv: .42, ref: [[.16, .3], [.38, .22], [.8, .12]], drive: 1.2 },
   sniper: { T: 8.5, b: 1.6, n: 1.15, f: 4600, d: .13, crack: .4, tail: 2.8, tv: .2, ref: [[.13, .24], [.31, .17], [.62, .09]], drive: 2.6 },
 };
 export function blast(c, g) {
@@ -37,9 +39,21 @@ export function metal(c, soft = 0) { // 機件：幾個不和諧的共振加上�
 export function shell(c, big) { // 彈殼落地彈三下
   const r = c.sampleRate, L = Math.ceil(r * .7), B = c.createBuffer(1, L, r), o = B.getChannelData(0), q0 = (big ? 1500 : 3300) * (.9 + rnd() * .2); let t0 = 0, v = 1; for (let k = 0; k < 5; k++) { const n = Math.round(t0 * r), M = [1, 1.62, 2.31].map((m) => [q0 * m * (.98 + rnd() * .04), (big ? .012 : .03) / m]); for (let i = 0; i < r * .16 && n + i < L; i++) { const t = i / r; let s = nz() * .3 * Math.exp(-t / .002); for (const [f, d] of M) s += Math.sin(TAU * f * t) * Math.exp(-t / d) * .4; o[n + i] += s * v * Math.min(1, t / .0008); } t0 += .17 * v * (.8 + rnd() * .4) + .02; v *= .55; } return B;
 }
-export function foot(c, m) { // 腳跟、前掌兩段，底下是碎石摩擦的小顆粒
-  const r = c.sampleRate, L = Math.ceil(r * .24), B = c.createBuffer(1, L, r), o = B.getChannelData(0), gap = .06 + rnd() * .03, f = lp(), f2 = lp(), g = lp(); let gr = 0, pk = 0; const ph = m ? 118 : 72, md = m ? [212, 367, 590].map((q) => q * (.95 + rnd() * .1)) : [];
-  for (let i = 0; i < L; i++) { const t = i / r, u = t - gap, e1 = Math.min(1, t / .006) * Math.exp(-t / .022), e2 = u > 0 ? Math.min(1, u / .01) * Math.exp(-u / .035) : 0; if (rnd() < (e1 * .5 + e2) * .05) gr = .5 + rnd(); gr *= .985; const w = nz(), k = kf(m ? 900 : 620, r); let s = f2(f(w, k), k) * (e1 * 5 + e2 * 3) + g(w * gr, kf(2300, r)) * (e1 + e2) * (m ? .35 : .6) + Math.sin(TAU * ph * t * (1 - t)) * e1 * .8; for (const q of md) s += Math.sin(TAU * q * t) * Math.exp(-t / .05) * .16 * Math.min(1, t / .004); o[i] = s * Math.min(1, (L - i) / 900); pk = Math.max(pk, Math.abs(o[i])); } for (let i = 0; i < L; i++) o[i] *= .9 / pk; return B;
+// 每種地面：ph 腳跟低頻、k 悶度、gr 顆粒量、gf 顆粒亮度、gd 顆粒密度、md 共振、ln 拖長
+export const SURF = {
+  hard: { ph: 72, k: 620, gr: .6, gf: 2300, gd: .05 }, metal: { ph: 118, k: 900, gr: .3, gf: 2300, gd: .05, md: [212, 367, 590, 910], mv: .17, mt: .07 },
+  wood: { ph: 96, k: 760, gr: .16, gf: 1700, gd: .03, md: [138, 233, 345], mv: .22, mt: .035 }, grass: { ph: 58, k: 420, gr: 1.5, gf: 3300, gd: .09, ln: 1.7 },
+  snow: { ph: 50, k: 380, gr: 2.4, gf: 1250, gd: .16, ln: 2 }, wet: { ph: 66, k: 640, gr: .9, gf: 4300, gd: .07, sp: 1 }, tile: { ph: 88, k: 980, gr: .22, gf: 3000, gd: .03, md: [520], mv: .05, mt: .02 },
+};
+export function foot(c, n = 'hard') { // 腳跟、前掌兩段，底下是地面摩擦的小顆粒
+  const S = SURF[n], r = c.sampleRate, L = Math.ceil(r * (S.ln ? .34 : .26)), B = c.createBuffer(1, L, r), o = B.getChannelData(0), gap = .06 + rnd() * .035, f = lp(), f2 = lp(), g = lp(), h = lp(), ln = S.ln || 1; let gr = 0, pk = 0; const md = (S.md || []).map((q) => q * (.94 + rnd() * .12));
+  for (let i = 0; i < L; i++) { const t = i / r, u = t - gap, e1 = Math.min(1, t / .006) * Math.exp(-t / (.022 * ln)), e2 = u > 0 ? Math.min(1, u / .01) * Math.exp(-u / (.035 * ln)) : 0; if (rnd() < (e1 * .5 + e2) * S.gd) gr = .5 + rnd(); gr *= .985; const w = nz(), k = kf(S.k, r); let s = f2(f(w, k), k) * (e1 * 5 + e2 * 3) + g(w * gr, kf(S.gf, r)) * (e1 + e2) * S.gr + Math.sin(TAU * S.ph * t * (1 - t)) * e1 * .8; for (const q of md) s += Math.sin(TAU * q * t) * Math.exp(-t / S.mt) * S.mv * Math.min(1, t / .004); if (S.sp && u > 0) s += (w - h(w, kf(3000, r))) * .1 * Math.exp(-u / .05) * Math.min(1, u / .008); o[i] = s * Math.min(1, (L - i) / 900); pk = Math.max(pk, Math.abs(o[i])); } for (let i = 0; i < L; i++) o[i] *= .9 / pk; return B;
+}
+export function cloth(c) { // 布料、背帶摩擦
+  const r = c.sampleRate, L = Math.ceil(r * .3), B = c.createBuffer(1, L, r), o = B.getChannelData(0), f = lp(), g = lp(), p = .05 + rnd() * .05, q = .15 + rnd() * .06; for (let i = 0; i < L; i++) { const t = i / r, e = Math.exp(-(((t - p) / .035) ** 2)) + .7 * Math.exp(-(((t - q) / .045) ** 2)), w = f(nz(), kf(2600, r)); o[i] = (w - g(w, kf(500, r))) * e * 1.6; } return B;
+}
+export function breath(c) { // 喘氣：吸、吐
+  const r = c.sampleRate, L = Math.ceil(r * 1.1), B = c.createBuffer(1, L, r), o = B.getChannelData(0), f = lp(), g = lp(); for (let i = 0; i < L; i++) { const t = i / r, a = Math.exp(-(((t - .2) / .11) ** 2)) * .6, b = Math.exp(-(((t - .68) / .16) ** 2)), w = f(nz(), kf(a > b ? 2300 : 1400, r)); o[i] = (w - g(w, kf(420, r))) * (a + b); } return B;
 }
 export function hitwall(c) { // 子彈打牆：碎裂加上掉落的碎屑
   const r = c.sampleRate, L = Math.ceil(r * .45), B = c.createBuffer(1, L, r), o = B.getChannelData(0), f = lp(), g = lp(); let gr = 0, pk = 0; for (let i = 0; i < L; i++) { const t = i / r; if (rnd() < .012 * Math.exp(-t / .12)) gr = rnd() * .7; gr *= .97; const w = nz(); const s = f(w, kf(3600 * Math.exp(-t / .03) + 500, r)) * 1.6 * Math.exp(-t / .016) * Math.min(1, t / .001) + g(w * gr, kf(4200, r)) * .7 + Math.sin(TAU * 190 * t) * Math.exp(-t / .012) * .5; o[i] = s; pk = Math.max(pk, Math.abs(s)); } for (let i = 0; i < L; i++) o[i] *= .9 / pk * Math.min(1, (L - i) / 2000); return B;

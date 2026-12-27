@@ -41,7 +41,7 @@ class Mate { // 欄位和玩家一樣，敵人可以直接拿來當目標
     if (!on) return;
     const by = this.down && this.car && coop.mates.get(this.car); if (by) { if (!this.rig.dead) this.rig.die(-1); this.rig.drape(by.p, by.yaw); return; } if (this.down && this.rig.dr) { if (this.car) return; this.p.copy(this.to); this.rig.lay(this.p, this.yaw); }
     if (this.down) { if (!this.rig.dead) { this.rig.o.position.copy(this.p); this.rig.fy = this.p.y; this.rig.die(-1); } this.rig.update(dt); return; } if (this.rig.dead) { this.rig.dead = this.rig.dr = 0; this.rig.o.rotation.set(0, this.yaw, 0); }
-    if (this.v > .5 && (this.wt = (this.wt || 0) + this.v * dt) > (this.v > 4.6 ? 1.6 : 1)) { this.wt = 0; G.sfx.step(this.p, this.crouch ? .3 : this.v > 4.6 ? 1.3 : .8, this.p.y > 3); }
+    if (this.v > .5 && (this.wt = (this.wt || 0) + this.v * dt) > (this.v > 4.6 ? 1.6 : 1)) { this.wt = 0; G.sfx.step(this.p, this.crouch ? .3 : this.v > 4.6 ? 1.3 : .8, G.surf(this.p)); }
     if (this.gun) Foe.prototype.show.call(this, dt, this.A, far, null, 0);
   }
   remove() { G.scene.remove(this.rig.o); if (this.gun) G.scene.remove(this.gun.o); this.rig.dispose(); this.el.remove(); }
@@ -54,7 +54,7 @@ export function setup(ctx) { C = ctx; G = C.G; P = C.P; G.mates = []; const team
 // ---------- 開局 ----------
 coop.begin = (role) => { coop.clear(); coop.role = role; for (const p of net.peers.values()) coop.mates.set(p.id, new Mate(p.id, p.name)); coop.team(); coop.ready.clear(); wait = null; tp = ts = 0; };
 coop.clear = () => { mine(null); for (const m of coop.mates.values()) m.remove(); coop.mates.clear(); coop.role = ''; G.mates = []; wait = null; };
-coop.go = (mode, sp, boxes) => net.send(['go', mode, C.M.cur.id, sp, boxes.map((b) => [b.g.w, b.g.h, pack(b.g.items)])]);
+coop.go = (mode, sp, boxes) => net.send(['go', mode, C.M.cur.id, sp, boxes.map((b) => [b.g.w, b.g.h, pack(b.g.items)]), C.M.doors.map((q) => q.code || '')]);
 coop.boxes = (l) => C.M.boxes.map((b, i) => { const q = l?.[i] || [4, 4, []]; return { ...b, id: 'b' + i, g: unpack(q[2], grid(Math.min(12, q[0] | 0), Math.min(12, q[1] | 0))), seen: 0 }; });
 coop.loaded = () => { coop.loading = false; const h = hold; hold = []; for (const [k, a] of h) net.on[k](...a); };
 
@@ -100,7 +100,7 @@ net.sys.left = (i, p) => { coop.ready.delete(i); const m = mate(i); if (p) C.toa
 net.sys.gone = (why) => { const r = coop.role; coop.ready.clear(); if (r === 'guest' || coop.loading) { coop.loading = false; hold = []; C.abort(why || '離開房間了'); } else if (r) { coop.clear(); if (!G.raid) C.clean(); } };
 on.rdy = (i, v) => { v ? coop.ready.add(i) : coop.ready.delete(i); net.changed(); };
 on.lob = (i, m, mp) => { if (i === 1 && Object.hasOwn(MODES, m) && Object.hasOwn(C.M.MAPS, mp)) { coop.mode = m; coop.map = mp; net.changed(); } };
-on.go = (i, mode, map, sp, boxes) => { if (i !== 1 || net.host || G.raid || !coop.ready.has(net.id) || !Object.hasOwn(MODES, mode) || !Object.hasOwn(C.M.MAPS, map) || !C.M.MAPS[map].spawns[sp]) return; coop.loading = true; hold = []; C.start({ mode, map, sp, boxes }); };
+on.go = (i, mode, map, sp, boxes, codes) => { if (i !== 1 || net.host || G.raid || !coop.ready.has(net.id) || !Object.hasOwn(MODES, mode) || !Object.hasOwn(C.M.MAPS, map) || !C.M.MAPS[map].spawns[sp]) return; coop.loading = true; hold = []; C.start({ mode, map, sp, boxes, codes: Array.isArray(codes) ? codes.map((q) => /^\d{4}$/.test(q) ? q : '') : [] }); };
 on.p = raid(0, (i, x, y, z, yaw, pitch, h, lean, v, aim, rl, hp, st, gid, hr, car, mods, skin) => { const m = mate(i); if (!m || !num(x, y, z, yaw, pitch, h, lean, v, aim, hp)) return; if (Object.hasOwn(HEROES, hr)) m.look(hr); if (m.to.y < -20) { m.p.set(x, y, z); m.yaw = yaw + Math.PI; } m.to.set(x, y, z); Object.assign(m, { ny: yaw, np: pitch, th: h, lean: Math.max(-1, Math.min(1, lean)), v, A: aim, rl, hp: Math.max(0, Math.min(100, hp)), alive: st === 1 && m.inRaid }); if (st === 2 && !m.down) { C.feed(`<b>${m.name}</b>倒地了`); G.sfx.alarm(); } m.down = st === 2; m.car = m.down && Number.isInteger(car) ? car : 0; m.arm(gid, mods, typeof skin === 'string' ? skin : ''); });
 on.ps = raid(0, (i, k, x, y, z, q) => { const m = mate(i); if (!m?.gun || !num(x, y, z) || !['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'sniper', 'mp', 'bullpup', 'battle', 'lmg', 'auto12'].includes(k)) return; const mz = m.gun.o.localToWorld(V(...m.gun.s.muz)); m.kick = 1; G.sfx.shot(k, m.p, q); if (!q) G.flash(mz); C.tracer(mz, V(x, y, z)); });
 on.cr = raid(0, (i, v) => { const m = mate(i); if (!m || !G.raid || !(P.down > 0)) return; if (v) { if (!P.car && m.alive && m.to.distanceTo(P.p) < 4) C.carried(m); } else if (P.car === i) C.dropped(); });
@@ -109,7 +109,7 @@ on.pile = raid(0, (i, id, kind, w, h, items, x, y, z) => { if (!num(w, h, x, y, 
 on.pin = raid(0, (i, x, y, z, foe) => { const m = mate(i); if (!m || !G.raid) return; C.setPing(i, num(x, y, z) ? V(x, y, z) : null, foe ? 1 : 0, m.name); });
 on.sk = raid(0, (i, k, x, y, z, a, b, c) => { const m = mate(i); if (!m || !G.raid && !H() || !Object.hasOwn(SKILLS, k) || !num(x, y, z, a) || SKILLS[k].throw && !num(b, c) || Math.hypot(x - m.to.x, z - m.to.z) > 8) return; C.skill(k, x, y, z, a, b, c); });
 on.sl = raid(0, (i) => { const m = mate(i); if (!m) return; m.kick = 4; G.sfx.noise(.14, .2, 2200, 'bandpass', .7, m.p); });
-on.door = raid(0, (_, i) => { const d = C.M.doors[i]; if (d && !d.open) C.M.setDoor(true, i); });
+on.door = raid(0, (_, i) => { const d = C.M.doors[i]; if (d && !d.open) { C.M.setDoor(true, i); G.sfx.unlock(d.p); } });
 on.rev = raid(0, (i) => C.revived(mate(i)?.name));
 // 只有房主會處理
 boss('hit', (m, id, dm, hd, pen) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead || !num(dm, pen)) return; if (f.hit(Math.max(0, Math.min(9999, dm)), hd, Math.max(0, Math.min(1, pen)), m.p, m) === 2) { C.corpse(f); net.send(['kill', f.type, hd ? 1 : 0], m.id); } });
