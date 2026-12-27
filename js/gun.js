@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { split } from './boxes.js';
-import { SKINS } from './data.js';
+import { SKINS, KSKINS } from './data.js'; import { knifeMat } from './knives.js';
 // mp 彈匣位置、fore 左手、muz 槍口、eye 瞄準線、kick 後座感
 export const SPEC = {
   p9: { mp: [0, -.104, 0], fore: [-.004, -.035, .012], muz: [0, .043, -.156], eye: [0, .0645, .03], pistol: 1, kick: 1.4 },
@@ -41,7 +41,7 @@ function skinMat(m, k) {
     { vec3 w = pow(abs(normalize(vSn)), vec3(5.)); w /= w.x + w.y + w.z; vec3 q = vSk * 4.6 + .37; vec3 p = texture2D(tSk, q.zy).rgb * w.x + texture2D(tSk, q.zx).rgb * w.y + texture2D(tSk, q.xy).rgb * w.z; float l = dot(diffuseColor.rgb, vec3(.333)), k = 1. - smoothstep(.72, .88, metalnessFactor) * .9; diffuseColor.rgb = mix(diffuseColor.rgb, p * clamp(.62 + l * 5., .7, 1.3), k); metalnessFactor = mix(metalnessFactor, ${r > 3 ? '.35' : '.08'}, k); roughnessFactor = mix(roughnessFactor, ${r > 3 ? '.3' : '.48'}, k); }`); }; q.customProgramCacheKey = () => 'skin' + (r > 3 ? 1 : 0); return q;
 }
 // lo＝敵人手上和地上用的簡化版；mods＝{ muz:'sup', … }
-export function gun(id, lo, mods, skin) { const o = gun_(id, lo, mods); if (skin && Object.hasOwn(SKINS, skin) && id !== 'knife') { const own = new Set(Object.values(M[id]).map((m) => m.material)); o.o.traverse((m) => { if (m.isMesh && m.material.map && own.has(m.material)) m.material = skinMat(m.material, skin); }); } return o; }
+export function gun(id, lo, mods, skin) { const o = gun_(id, lo, mods); if (id === 'knife' && skin && Object.hasOwn(KSKINS, skin)) o.o.traverse((m) => { if (m.isMesh) m.material = knifeMat(m.material, skin); }); if (skin && Object.hasOwn(SKINS, skin) && id !== 'knife') { const own = new Set(Object.values(M[id]).map((m) => m.material)); o.o.traverse((m) => { if (m.isMesh && m.material.map && own.has(m.material)) m.material = skinMat(m.material, skin); }); } return o; }
 function gun_(id, lo, mods) {
   if (id === 'knife') return { o: mod('knife'), mag: new THREE.Group(), bolt: null, s: SPEC.knife, id };
   const t = MT[id], m = mods || {}, s = { ...SPEC[id] }, g = new THREE.Group(); let mag = null, bolt = null;

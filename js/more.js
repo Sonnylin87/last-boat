@@ -1,9 +1,11 @@
 // 改槍台、槍皮、展示櫃、好友、帳號搬家
-import { ITEMS, RC, RN, GUNS, MSLOT, MODIDS, SKINS, ODDS, PITY, modFits, modSlots } from './data.js';
+import { knifeTile } from './knives.js';
+import { ITEMS, RC, RN, GUNS, MSLOT, MODIDS, SKINS, KSKINS, ODDS, PITY, modFits, modSlots } from './data.js';
 import { S, save, packSave, readSave, setS, applyUp, treasure } from './state.js';
 import { D, val, gunOf, mk, add, del, stow, tidy } from './grid.js';
 import { net, esc, P2P } from './net.js';
 import { HEROES } from './heroes.js';
+import { ic } from './icons.js';
 import { ui, $, $$, fmt, toast, base, icon, fitMod, offMod, money } from './ui.js';
 import { openBench } from './bench.js';
 const click = (f = 1100, v = .2) => ui.G.sfx.click(f, v), owns = (id) => !!S.skins?.[id];
@@ -13,13 +15,20 @@ const guns = () => [...GUNS.map((k) => [S.eq[k], '身上']), ...S.bag.items.map(
 const ST = [['傷害', (g) => g.dmg * (g.pel || 1), 1, (v) => Math.round(v)], ['射速', (g) => g.rpm, 1, (v) => Math.round(v)], ['彈匣', (g) => g.mag, 1, (v) => v], ['後座力', (g) => g.rec, 0, (v) => Math.round(v * 1000)], ['腰射散布', (g) => g.hip, 0, (v) => Math.round(v * 1000)], ['瞄準散布', (g) => g.ads, 0, (v) => (v * 1000).toFixed(1)], ['舉槍速度', (g) => g.adsT || 1, 1, (v) => Math.round(v * 100) + '%'], ['換彈時間', (g) => g.rl, 0, (v) => v.toFixed(1) + ' 秒'], ['射程', (g) => g.rng, 1, (v) => Math.round(v) + ' m'], ['槍聲', (g) => g.loud || 1, 0, (v) => Math.round(v * 100) + '%']];
 const diff = (a, b) => ST.map(([n, f, up]) => { const x = f(a), y = f(b), p = Math.round((y / x - 1) * 100); return p ? `<i class="${p > 0 === !!up ? 'u' : 'd'}">${n} ${p > 0 ? '+' : ''}${p}%</i>` : ''; }).join('');
 const withMod = (it, s, id) => { const m = { ...it.mods }; if (id) m[s] = id; else delete m[s]; return gunOf({ ...it, mods: Object.keys(m).length ? m : null }); };
+const kbtn = () => `<button data-gu="knife" class="kf ${ui.gu === 'knife' ? 'on' : ''}" style="--rc:${RC[KSKINS[S.kn]?.r || 1]}">${ic('knife')}<b>短刀</b><small>${KSKINS[S.kn] ? KSKINS[S.kn].n : '原廠'}</small></button>`;
+const glist = (L, it) => `<div class="gl scroll">${L.map(([i, w]) => `<button data-gu="${i.u}" class="${i === it ? 'on' : ''}" style="--rc:${RC[D(i).r]}">${icon(i)}<b>${D(i).n}</b><small>${w}${i.mods ? `，${Object.keys(i.mods).length} 個配件` : ''}${i.skin ? `，${SKINS[i.skin]?.n}` : ''}</small></button>`).join('')}${kbtn()}</div>`;
+function knifeTab(b, L) {
+  const pv = ui.pv, now = S.kn || '', n = Object.keys(S.kns).length, t1 = $('.bn .gl', b)?.scrollTop || 0, t2 = $('.bn .pp', b)?.scrollTop || 0;
+  b.innerHTML = `<div class="bn">${glist(L)}<div class="gm"><canvas></canvas><h2>短刀${KSKINS[pv || now] ? `「${KSKINS[pv || now].n}」` : ''}</h2><p class="gh">拖曳轉動，滾輪拉近</p><button class="tr" data-rng="knife">去靶場試刀</button></div><div class="pp scroll"><h3>刀皮 <small>${n} / ${Object.keys(KSKINS).length}</small></h3><button class="pt ${now ? '' : 'on'}" data-kk=""><span class="ic"></span><b>原廠鋼刀</b></button><div class="sks ks">${Object.entries(KSKINS).map(([k, d]) => `<button data-kk="${k}" class="${now === k ? 'on' : ''} ${pv === k ? 'pv' : ''} ${S.kns[k] ? '' : 'no'}" style="--rc:${RC[d.r]}"><span class="tl_" style="background-image:url(${knifeTile(k)})"></span><b>${d.n}</b><small>${now === k ? '使用中' : S.kns[k] ? '套用' : pv === k ? `買 $${fmt(d.buy)}` : '$' + fmt(d.buy)}</small></button>`).join('')}</div><p class="nt">沒有的刀皮按一下先試看，再按一下購買。只用遊戲裡的錢，只有外觀不同。</p></div></div>`;
+  $('.gl', b).scrollTop = t1; $('.pp', b).scrollTop = t2; openBench($('.gm canvas', b), { id: 'knife' }, pv || now, () => {});
+}
 export function gunTab(b) {
-  const L = guns(); let it = L.find((q) => q[0].u === ui.gu)?.[0] || L[0]?.[0]; if (!it) { b.innerHTML = '<div class="bn0"><h2>沒有槍可以改</h2><p>到黑市買一把，或進場撿一把回來。</p><button class="big" data-t="shop">去黑市</button> <button data-rng="1">去靶場試槍</button></div>'; return; }
+  const L = guns(); if (ui.gu === 'knife') return knifeTab(b, L); let it = L.find((q) => q[0].u === ui.gu)?.[0] || L[0]?.[0]; if (!it) { b.innerHTML = '<div class="bn0"><h2>沒有槍可以改</h2><p>到黑市買一把，或進場撿一把回來。</p><button class="big" data-t="shop">去黑市</button> <button data-rng="1">去靶場試槍</button> <button data-gu="knife">看刀皮</button></div>'; return; }
   ui.gu = it.u; const sl = modSlots(it.id), cur = ui.gs === 'skin' || sl.includes(ui.gs) ? ui.gs : sl[0] || 'skin', now = gunOf(it), stock = D(it).gun; ui.gs = cur; const top = $('.bn .gl', b)?.scrollTop || 0, pt = $('.bn .pp', b)?.scrollTop || 0; let R = '';
   if (cur === 'skin') R = skinPanel(it); else {
     const on = it.mods?.[cur], own = {}; for (const g of [S.stash, S.bag, S.safe]) for (const i of g.items) if (D(i).mod) own[i.id] = i; const all = MODIDS.filter((m) => ITEMS[m].mod.s === cur && modFits(it.id, m));
     R = `<h3>${MSLOT[cur]}</h3><button class="pt ${on ? '' : 'on'}" data-gm=""><span class="ic"></span><b>原廠</b><span>${on ? diff(now, withMod(it, cur, null)) : '目前使用'}</span></button>${all.map((m) => { const d = ITEMS[m], use = on === m; return `<button class="pt ${use ? 'on' : ''} ${!use && !own[m] && S.money < d.buy ? 'poor' : ''}" data-gm="${m}" style="--rc:${RC[d.r]}"><span class="ic">${icon(m)}</span><b>${d.n}<em>${use ? '使用中' : own[m] ? '倉庫有' : '買 $' + fmt(d.buy)}</em></b><span>${use ? d.d : diff(now, withMod(it, cur, m)) || d.d}</span></button>`; }).join('')}`; }
-  b.innerHTML = `<div class="bn"><div class="gl scroll">${L.map(([i, w]) => `<button data-gu="${i.u}" class="${i === it ? 'on' : ''}" style="--rc:${RC[D(i).r]}">${icon(i)}<b>${D(i).n}</b><small>${w}${i.mods ? `，${Object.keys(i.mods).length} 個配件` : ''}${i.skin ? `，${SKINS[i.skin]?.n}` : ''}</small></button>`).join('')}</div>
+  b.innerHTML = `<div class="bn">${glist(L, it)}
   <div class="gm"><canvas></canvas><h2>${D(it).n}</h2><p class="gh">拖曳轉動，滾輪拉近</p><button class="tr" data-rng="${it.u}">去靶場試槍</button>${sl.map((s) => `<button class="hs ${s === cur ? 'on' : ''} ${it.mods?.[s] ? 'has' : ''}" data-gs="${s}">${MSLOT[s]}</button>`).join('')}<div class="sg"><button data-gs="${sl[0] || 'skin'}" class="${cur === 'skin' ? '' : 'on'}">配件</button><button data-gs="skin" class="${cur === 'skin' ? 'on' : ''}">槍皮</button></div>
   <div class="gs">${ST.map(([n, f, up, sh]) => { const x = f(stock), y = f(now), p = Math.round((y / x - 1) * 100); return `<div><small>${n}</small><b>${sh(y)}</b>${p ? `<i class="${p > 0 === !!up ? 'u' : 'd'}">${p > 0 ? '+' : ''}${p}%</i>` : ''}</div>`; }).join('')}</div></div><div class="pp scroll">${R}</div></div>`;
   $('.gl', b).scrollTop = top; $('.pp', b).scrollTop = pt; const hs = $$('.hs', b); openBench($('.gm canvas', b), it, ui.pv && ui.gs === 'skin' ? ui.pv : it.skin, (q) => { for (const h of hs) { const p = q[h.dataset.gs]; h.style.display = p ? '' : 'none'; if (p) { h.style.left = Math.max(6, Math.min(94, p[0])) + '%'; h.style.top = Math.max(12, Math.min(84, p[1])) + '%'; } } });
@@ -71,6 +80,7 @@ async function acct(a) {
 export function moreClick(e) {
   const q = (a) => e.target.closest(`[data-${a}]`)?.dataset[a]; let v; const it = ui.tab === 'gun' ? guns().find((x) => x[0].u === ui.gu)?.[0] : null;
   if ((v = q('rng'))) { ui.G.range(v); return true; }
+  if ((v = q('kk')) !== undefined) { if (!v || S.kns[v]) { S.kn = v; ui.pv = null; click(1300, .2); } else if (ui.pv !== v) { ui.pv = v; ui.G.sfx.ui(); } else { const p = KSKINS[v].buy; if (S.money < p) { toast('錢不夠'); return true; } S.money -= p; S.kns[v] = 1; S.kn = v; ui.pv = null; toast(`買了刀皮「${KSKINS[v].n}」，已經套用`, 'good'); ui.G.sfx.found(KSKINS[v].r); } save(); base('gun'); return true; }
   if ((v = q('gu'))) { ui.gu = v; ui.pv = null; click(900, .12); base('gun'); return true; } if ((v = q('gs'))) { ui.gs = v; ui.pv = null; ui.G.sfx.ui(); base('gun'); return true; }
   if ((v = q('gm')) !== undefined && it) { const s = ui.gs; if (!v) offMod(it, s); else if (it.mods?.[s] !== v) { let m = null; for (const g of bag3()) m ||= g.items.find((i) => i.id === v); if (!m) { const p = ITEMS[v].buy; if (S.money < p) { toast('錢不夠'); return true; } m = mk(v); if (!stow(S.stash, m)) { toast('倉庫滿了，先賣掉一些東西'); return true; } S.money -= p; } fitMod(it, m); } save(); base('gun'); return true; }
   if ((v = q('sk')) !== undefined && it) { if (!v) { delete it.skin; ui.pv = null; } else if (owns(v)) { it.skin = v; ui.pv = null; click(1300, .2); } else if (ui.pv !== v) ui.pv = v; else { const p = SKINS[v].buy; if (S.money < p) { toast('錢不夠'); return true; } S.money -= p; (S.skins ||= {})[v] = 1; it.skin = v; ui.pv = null; toast(`買了「${SKINS[v].n}」，已經套用`, 'good'); ui.G.sfx.found(SKINS[v].r); } save(); base('gun'); return true; }
