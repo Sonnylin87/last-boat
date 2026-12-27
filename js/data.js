@@ -1,4 +1,6 @@
 // 物品、武器、掉落表、商店、任務的數值都在這裡，要調平衡改這個檔就好
+// 每局天氣：p 機率、sun 日照、sky 天空變灰的程度、fog 霧的濃度（0＝照地圖原本）、see 敵人看得多遠
+export const WX = { clear: { n: '晴天', p: 4, sun: 1, sky: 0, fog: 0, see: 1 }, cloud: { n: '陰天', p: 2, sun: .36, sky: .72, fog: .006, see: 1 }, rain: { n: '下雨', p: 2, sun: .24, sky: .86, fog: .0095, see: .85, rain: 1 }, fog: { n: '濃霧', p: 1.5, sun: .3, sky: .8, fog: .026, see: .6 } };
 export const MAPIDS = ['harbor', 'airport', 'valley', 'oldtown', 'resort', 'snow'];
 export const RC = ['#9aa3a8', '#5fae6b', '#4c8fd6', '#9a6be0', '#e0a43a', '#e0483f'], RN = ['普通', '常見', '精良', '稀有', '史詩', '傳說'];
 // w,h＝佔幾格；v＝賣價；r＝稀有度。圖示在 assets/icons
@@ -50,9 +52,9 @@ export const ITEMS = {
   laser: { n: '雷射指示器', w: 1, h: 1, v: 2000, r: 2, buy: 3300, d: '腰射散布 -38%，會看到紅點', mod: { s: 'side', g: ['p9', 'bee', 'k4', 'sea', 'needle', 'horn', 'crab', 'eel', 'bull', 'whale', 'clam'], hip: .62, laser: 1 } },
   // 裝備
   ar1: { n: '輕型防彈衣', w: 2, h: 2, v: 1500, r: 1, buy: 2500, slot: 'armor', dur: 50 }, ar2: { n: '戰術背心', w: 2, h: 3, v: 5200, r: 2, buy: 8500, slot: 'armor', dur: 85 }, ar3: { n: '重型陶瓷甲', w: 3, h: 3, v: 14500, r: 4, buy: 24000, slot: 'armor', dur: 130 },
-  he1: { n: '工地安全帽', w: 2, h: 2, v: 700, r: 0, buy: 1200, slot: 'helm', red: .25 }, he2: { n: '戰術頭盔', w: 2, h: 2, v: 4600, r: 2, buy: 7600, slot: 'helm', red: .5 },
+  he1: { n: '工地安全帽', vw: '帽簷遮住一點上方', w: 2, h: 2, v: 700, r: 0, buy: 1200, slot: 'helm', red: .25 }, he2: { n: '戰術頭盔', vw: '不遮視野', w: 2, h: 2, v: 4600, r: 2, buy: 7600, slot: 'helm', red: .5 },
   ar0: { n: '碼頭工作背心', w: 2, h: 2, v: 700, r: 0, buy: 1300, slot: 'armor', dur: 30 }, ar4: { n: '深潛突擊甲', w: 2, h: 3, v: 9200, r: 3, buy: 15000, slot: 'armor', dur: 106 }, ar5: { n: '鎮海重甲', w: 3, h: 3, v: 27000, r: 5, buy: 46000, slot: 'armor', dur: 165 },
-  he3: { n: '防暴頭盔', w: 2, h: 2, v: 2200, r: 1, buy: 3800, slot: 'helm', red: .36 }, he4: { n: '護目戰術盔', w: 2, h: 2, v: 7800, r: 3, buy: 13000, slot: 'helm', red: .58 }, he5: { n: '鐵面盔', w: 2, h: 2, v: 13500, r: 4, buy: 23000, slot: 'helm', red: .67 }, he6: { n: '深海指揮盔', w: 2, h: 2, v: 25000, r: 5, buy: 43000, slot: 'helm', red: .75 },
+  he3: { n: '防暴頭盔', vw: '面罩邊緣變暗', w: 2, h: 2, v: 2200, r: 1, buy: 3800, slot: 'helm', red: .36 }, he4: { n: '護目戰術盔', vw: '護目鏡框遮住四周', w: 2, h: 2, v: 7800, r: 3, buy: 13000, slot: 'helm', red: .58 }, he5: { n: '鐵面盔', vw: '只能從眼縫看出去', w: 2, h: 2, v: 13500, r: 4, buy: 23000, slot: 'helm', red: .67 }, he6: { n: '深海指揮盔', vw: '不遮視野', w: 2, h: 2, v: 25000, r: 5, buy: 43000, slot: 'helm', red: .75 },
   aed: { n: '救生電擊器', w: 2, h: 2, v: 5800, r: 2 }, vent: { n: '攜帶呼吸器', w: 2, h: 2, v: 9800, r: 3 }, cells: { n: '動力電池組', w: 3, h: 2, v: 7400, r: 2 }, carbon: { n: '碳纖板', w: 2, h: 2, v: 6200, r: 2 }, laptop: { n: '軍用筆電', w: 2, h: 2, v: 14500, r: 3 }, vdr: { n: '航行紀錄器', w: 2, h: 2, v: 21000, r: 4 },
   cutter: { n: '巡邏艇模型', w: 3, h: 2, v: 12500, r: 3 }, station: { n: '大型電台', w: 3, h: 2, v: 11000, r: 3 }, radar: { n: '攜帶雷達', w: 2, h: 3, v: 33000, r: 4 }, terminal: { n: '軍情終端機', w: 3, h: 2, v: 46000, r: 4 }, server: { n: '機密伺服器', w: 3, h: 2, v: 64000, r: 5 }, reactor: { n: '微型反應爐', w: 2, h: 3, v: 150000, r: 5 },
   bg1: { n: '帆布背包', w: 3, h: 3, v: 900, r: 0, buy: 1500, slot: 'bag', cap: [5, 4] }, bg2: { n: '登山背包', w: 4, h: 3, v: 4200, r: 2, buy: 7000, slot: 'bag', cap: [6, 6] }, bg3: { n: '遠征大背包', w: 4, h: 4, v: 11000, r: 3, buy: 18000, slot: 'bag', cap: [7, 8] },

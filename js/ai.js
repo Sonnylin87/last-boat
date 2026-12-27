@@ -21,7 +21,7 @@ export class Foe {
     let best = null, bs = 1e9, sv = 0, pt = false; for (const T of L) { const s = this.sees(T); if (!s) continue; const d = this.eye.distanceTo(T.eye) * (T === this.tgt ? .6 : 1); if (d < bs) { bs = d; best = T; sv = s; pt = this.partial; } } this.vis = sv; this.partial = pt; return best;
   }
   sees(P) { // 0..1：看得到多少
-    const d = this.eye.distanceTo(P.eye); if (this.blind > this.G.t || this.G.smoked?.(this.eye, P.eye)) return 0; if (!P.alive || d > (P.f ? 45 : 62)) return 0; const a = Math.abs(wrap(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw)); if (this.state !== 'fight' && a > 1.15 && d > 2.2) return 0; const h = clear(this.eye, P.eye), c = clear(this.eye, t1.set(P.p.x, P.p.y + P.h * .55, P.p.z)); this.partial = h && !c; return h || c ? (h && c ? 1 : .6) * (a > .7 ? .5 : 1) : 0;
+    const d = this.eye.distanceTo(P.eye); if (this.blind > this.G.t || this.G.smoked?.(this.eye, P.eye)) return 0; if (!P.alive || d > (P.f ? 45 : 62) * (this.G.wx?.see || 1)) return 0; const a = Math.abs(wrap(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw)); if (this.state !== 'fight' && a > 1.15 && d > 2.2) return 0; const h = clear(this.eye, P.eye), c = clear(this.eye, t1.set(P.p.x, P.p.y + P.h * .55, P.p.z)); this.partial = h && !c; return h || c ? (h && c ? 1 : .6) * (a > .7 ? .5 : 1) : 0;
   }
   alert(at, lv = 1) { if (this.dead || this.state === 'fight') return; this.last.copy(at); this.aw = Math.max(this.aw, lv * .7); if (this.state !== 'hunt') { this.state = 'hunt'; this.wait = rnd(.3, 1.1); this.look = 0; } this.go({ x: at.x + rnd(-3, 3), y: at.y, z: at.z + rnd(-3, 3) }, lv > .7); }
   hit(dmg, head, pen, from, who = this.G.P) {

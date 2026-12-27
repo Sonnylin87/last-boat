@@ -12,9 +12,11 @@ const rid = (n, c) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => 
 // 補上新版才有的欄位，舊存檔直接能用
 function fill(o) { if (!/^[a-z0-9]{10}$/.test(o.uid || '')) o.uid = rid(10, 'abcdefghjkmnpqrstuvwxyz23456789'); if (!/^[1-9]\d{5}$/.test(o.room || '')) o.room = rid(1, '123456789') + rid(5, '0123456789'); o.fr ||= []; o.skins ||= {}; o.book ||= {}; o.show = Array.from({ length: 12 }, (_, i) => o.show?.[i] || null); return o; }
 export function load() { let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* 無痕模式 */ } S = parse(KEY); if (S) { try { localStorage.setItem(KEY + '_b', raw); } catch { /* 空間不夠就算了 */ } } else { try { if (raw) localStorage.setItem(KEY + '_bad', raw); } catch { /* 同上 */ } S = parse(KEY + '_b') || fresh(); } fill(S); navigator.storage?.persist?.().catch(() => {});
-  if (!S.hero) S.hero = 'wind'; if (!MAPIDS.includes(S.map)) S.map = 'harbor'; if (!('main2' in S.eq)) S.eq.main2 = null; // 舊存檔沒有第二把主武器
+  if (!S.hero) S.hero = 'wind'; if (!MAPIDS.includes(S.map)) S.map = 'harbor'; if (!('main2' in S.eq)) S.eq.main2 = null; fixBag(); // 舊存檔沒有第二把主武器
   // 本機作弊：?money=1000000 加錢一次，加完就把網址改回來，重新整理不會再加
   const u = new URL(location.href), m = Math.floor(+u.searchParams.get('money')); if (m > 0 && /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)$/.test(u.hostname)) { S.money = Math.min(1e9, S.money + m); save(); u.searchParams.delete('money'); history.replaceState(null, '', u); } return S; }
+// 舊版的錯：卸下背包後格子沒變小。讀檔時改回口袋大小，放不下的移到倉庫
+function fixBag() { if (S.eq.bag || S.bag.w * S.bag.h <= 8) return; const old = S.bag, ob = JSON.stringify(old), os = JSON.stringify(S.stash); S.bag = grid(4, 2); for (const i of [...old.items]) if (!add(S.bag, i) && !add(S.stash, i) && !(tidy(S.stash) && add(S.stash, i))) { S.bag = JSON.parse(ob); S.stash = JSON.parse(os); return; } }
 export const save = (bk) => { try { if (bk) { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '_b', o); } localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同上 */ } };
 export const reset = () => { const { uid, room, fr } = S; S = fill({ ...fresh(), uid, room, fr }); save(1); }; // 好友和帳號編號留著，舊進度在備份裡
 export function logBook() { for (const i of [...carried(), ...S.stash.items]) if (treasure(D(i))) S.book[i.id] = 1; for (const k of S.show) if (k) S.book[k] = 1; }
@@ -71,7 +73,7 @@ export const prog = (k, n, max) => { S.prog[k] = max ? Math.max(S.prog[k] || 0, 
 export const tprog = (t) => Math.min(t.n, S.prog[t.k] || 0);
 export { TASKS, del };
 // 禮物連結 ?gift=代碼、設定頁輸入序號：每份存檔各領一次；這裡只放代碼的雜湊值
-const GIFT = { 'ef11b2ae001322222772d3f2a751d34475b388a9989060f3b25d83a20c6863cc': 10000000, '30261b4f960ce6a0f448d9bd5bb77c73fbe4d188e953e036c30c5f361760954f': 1000000 };
+const GIFT = { 'ef11b2ae001322222772d3f2a751d34475b388a9989060f3b25d83a20c6863cc': 10000000, '30261b4f960ce6a0f448d9bd5bb77c73fbe4d188e953e036c30c5f361760954f': 2000000 }, MORE = { '30261b4f': 1000000 }; // MORE：序號後來加碼，之前領過的補差額一次
 // 回傳金額；0 = 沒有這個序號，-1 = 領過了，-2 = 這個網址不能驗證（不是 https）
-export async function redeem(c) { if (!crypto.subtle) return -2; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map((b) => b.toString(16).padStart(2, '0')).join(''), n = Object.hasOwn(GIFT, h) ? GIFT[h] : 0; if (!n) return 0; const id = h.slice(0, 8); if (S.gifts?.includes(id)) return -1; (S.gifts ||= []).push(id); S.money += n; save(); return n; }
+export async function redeem(c) { if (!crypto.subtle) return -2; const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map((b) => b.toString(16).padStart(2, '0')).join(''), n = Object.hasOwn(GIFT, h) ? GIFT[h] : 0; if (!n) return 0; const id = h.slice(0, 8); const id2 = h.slice(8, 16), had = S.gifts?.includes(id); if (had && (!MORE[id] || S.gifts.includes(id2))) return -1; const v = had ? MORE[id] : n; S.gifts = [...new Set([...S.gifts || [], id, ...(MORE[id] ? [id2] : [])])]; S.money += v; save(); return v; }
 export async function gift() { const u = new URL(location.href), c = u.searchParams.get('gift'); if (!c || !crypto.subtle) return 0; u.searchParams.delete('gift'); history.replaceState(null, '', u); return redeem(c); }
