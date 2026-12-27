@@ -68,9 +68,10 @@ export class Sfx {
     else if (m === 'oldtown') { if (R() < .3) for (let i = 0; i < 3; i++) this.noise(.12, .12, 700, 'bandpass', 3, far(50), 14, i * .4, 420, .01); if (R() < .5) for (let i = 0; i < 4; i++) this.tone(2600 + R() * 900, .09, .04, 'sine', p, .01, 3100, i * .16); if (R() < .3) for (const f of [1975, 2637]) this.tone(f, 1.2, .02, 'sine', p, .003, 0, R() * .4); }
     else { for (let k = 0; k < 2; k++) { const q = far(18 + R() * 20), f = 2300 + R() * 1500, t = R() * 5; for (let i = 0; i < 2 + R() * 4; i++) this.tone(f * (.9 + R() * .2), .09, .06, 'sine', q, .012, f * 1.15, t + i * .15); } for (let i = 0; i < 9; i++) this.tone(4300, .04, .008, 'triangle', p, .006, 0, i * .11); if (m === 'resort') this.noise(3.4, .05, 420, 'lowpass', .5, null, 0, 1, 160, 1.4); }
   }
-  hit(head) { if (head) this.play('dink', .34); this.play('flesh', head ? .16 : .3); }
-  kill(head) { // 擊殺：一聲重擊＋兩個上行金屬音；爆頭多一聲清脆的鈴
-    this.tone(150, .16, .6, 'sine', null, .001, 48); this.noise(.05, .22, 3200, 'bandpass', 1.4); for (const [f, t, v] of [[740, .05, .24], [1110, .13, .27]]) { this.tone(f, .22, v, 'triangle', null, .002, 0, t); this.tone(f * 2.76, .12, v * .3, 'sine', null, .001, 0, t); }
+  hit(head) { if (head) this.play('dink', .34); this.play('flesh', head ? .16 : .3); this.tone(head ? 1320 : 980, .035, .05, 'triangle', null, .001); }
+  kill(head, n = 1) { // 擊殺：一聲重擊＋兩個上行金屬音；連殺每多一個就升高一階（最多五階），爆頭多一聲清脆的鈴
+    const up = [1, 1.122, 1.26, 1.498, 1.682][Math.min(n, 5) - 1];
+    this.tone(150, .2, .62, 'sine', null, .001, 42); this.noise(.05, .22, 3200, 'bandpass', 1.4); for (const [f, t, v] of [[740, .05, .24], [1110, .13, .27]]) { this.tone(f * up, .24, v, 'triangle', null, .002, 0, t); this.tone(f * up * 2.76, .12, v * .3, 'sine', null, .001, 0, t); } if (n > 2) this.tone(1480 * up, .3, .13, 'triangle', null, .002, 0, .21);
     if (head) for (const [f, v] of [[2217, .13], [3520, .07], [5274, .04]]) this.tone(f, .55, v, 'sine', null, .001, 0, .2);
   }
   hurt(k = 'flesh') { if (k !== 'flesh') { this.click(k === 'helm' ? 1700 : 620, .34); this.noise(.07, .26, k === 'helm' ? 2600 : 900, 'bandpass', 1.2); } this.noise(.12, .4, 420, 'lowpass'); this.tone(110, .15, .3, 'sine', null, .002, 60); } imp(p, k = 'wall') { this.play('i_' + k, k === 'metal' ? .3 : .38, p, 7); if (k !== 'dirt' && Math.random() < (k === 'metal' ? .22 : .1)) this.play('ric', .16, p, 9, .8 + Math.random() * .5, .015); }
