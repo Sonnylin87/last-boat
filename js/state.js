@@ -17,7 +17,8 @@ export function load() { let raw = null; try { raw = localStorage.getItem(KEY); 
   const u = new URL(location.href), m = Math.floor(+u.searchParams.get('money')); if (m > 0 && /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)$/.test(u.hostname)) { S.money = Math.min(1e9, S.money + m); save(); u.searchParams.delete('money'); history.replaceState(null, '', u); } return S; }
 // 舊版的錯：卸下背包後格子沒變小。讀檔時改回口袋大小，放不下的移到倉庫
 function fixBag() { if (S.eq.bag || S.bag.w * S.bag.h <= 8) return; const old = S.bag, ob = JSON.stringify(old), os = JSON.stringify(S.stash); S.bag = grid(4, 2); for (const i of [...old.items]) if (!add(S.bag, i) && !add(S.stash, i) && !(tidy(S.stash) && add(S.stash, i))) { S.bag = JSON.parse(ob); S.stash = JSON.parse(os); return; } }
-export const save = (bk) => { try { if (bk) { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '_b', o); } localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同上 */ } };
+export const hold = { on: 0 }; // 靶場裡不寫存檔
+export const save = (bk) => { if (hold.on) return; try { if (bk) { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '_b', o); } localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同上 */ } };
 export const reset = () => { const { uid, room, fr } = S; S = fill({ ...fresh(), uid, room, fr }); save(1); }; // 好友和帳號編號留著，舊進度在備份裡
 export function logBook() { for (const i of [...carried(), ...S.stash.items]) if (treasure(D(i))) S.book[i.id] = 1; for (const k of S.show) if (k) S.book[k] = 1; }
 // 存檔碼：壓縮後的 JSON。讀進來時每一欄都檢查，不認得的丟掉
