@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { det, conts, detail, buildDetail, kit, off, resetDetail } from './detail.js';
-import { NEW, tools } from './maps.js'; import { NEW2, parts } from './maps2.js'; import { KIND, boxMesh, propBox, extra } from './boxes.js'; import { SPOTS } from './spots.js';
+import { NEW, tools } from './maps.js'; import { NEW2, parts } from './maps2.js'; import { KIND, boxMesh, propBox, extra } from './boxes.js'; import { SPOTS } from './spots.js'; import { DUEL } from './duelmap.js';
 import { veg, buildVeg, resetVeg } from './veg.js'; export let tick = () => {};
 export const B = { x: 70, z: 55 }; // 地圖半寬
 export const cols = [];            // 碰撞方塊 {x0,x1,y0,y1,z0,z1}
@@ -37,7 +37,7 @@ const HARBOR = { id: 'harbor', n: '南埔港', d: '貨櫃場、倉庫、辦公�
 },
   areas: [['貨櫃場', -46, -22, 6], ['大倉庫', 4, -31, 8], ['辦公樓', 48, -5, 4], ['修車廠', -50, 29], ['油庫', 43, 29], ['泵房', 57, 40], ['停車場', 21, 21], ['拍賣場', 36, -40, 2], ['瞭望台', -31, 13]], rooms: [{ n: '機房', k: 'keycard', r: [52, 60, -4.4, 3.9], d: [55.7, 3.6, -4.4], at: '辦公樓二樓' }, { n: '檔案室', k: 'morse', r: [36, 44, -16, -7.6], d: [39.65, 3.6, -7.6], at: '辦公樓二樓西側' }, { n: '海關金庫', k: 'goldcard', r: [53.8, 59.2, -32.2, -26.8], d: [56.5, 0, -26.75], at: '辦公樓北邊的小屋' }], road: '港區道路', boss: '港務長',
   env: { sun: [-.55, .5, .42], sc: [1, .78, .52], se: 7.2, h: [1.05, .70, .44], m: [.60, .62, .72], z: [.24, .40, .72], fog: [0xc9a98c, .0048], water: { y: -1.7, z: -505 }, land: 1, wet: 1, far: [0xa79a98, 0x8f8785], exp: .95 }, build() { layout(); detail({ solid, box, H: INDOOR }); } };
-export const MAPS = { harbor: HARBOR, ...NEW, ...NEW2 };
+export const MAPS = { harbor: HARBOR, ...NEW, ...NEW2, duel: DUEL };
 const TEX = { asphalt: ['asphalt_02', 5], brick: ['brick_wall_006', 2.6], cont: ['container_gray', 2.6], iron: ['corrugated_iron_02', 2.4], floor: ['concrete_floor_02', 4], conc: ['concrete_wall_008', 3], plaster: ['grey_plaster_03', 3], tile: ['interior_tiles', 2], ground: ['ground', 1], pave2: ['concrete_tiles_02', 4], ltile: ['long_white_tiles', 2.4], panel: ['painted_plaster_wall', 5], wood: ['oak_wood_planks', 1.6], paint: ['painted_plaster_wall', 3], pave: ['concrete_pavers', 3], shut: ['worn_shutter', 2.6] };
 const geo = {}; // 每種材質一堆三角形，最後合併成一個網格
 const hex = (c) => new THREE.Color(c);
