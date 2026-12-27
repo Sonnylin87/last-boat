@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { net, esc } from './net.js';
 import { Foe } from './ai.js';
 import { Rig } from './actor.js';
-import { gun } from './gun.js';
+import { gun } from './gun.js'; import { knifeLook } from './blades.js';
 import { ITEMS, FOE, MODES, SKINS, grades } from './data.js';
 import { mk, grid, gunOf, cleanMods, modKey } from './grid.js';
 import { HEROES, SKILLS, hero } from './heroes.js';
@@ -63,7 +63,7 @@ let self = null; // 被背著時看得到自己掛在隊友肩上
 function mine(by) { if (!by) { if (self) { G.scene.remove(self.o); self.dispose(); self = null; } return; } if (!self) { self = new Rig(C.chars[hero(C.S.hero).rig]); self.die(-1); G.scene.add(self.o); } self.drape(by.p, by.yaw); }
 coop.tick = (dt) => {
   if (!coop.role) return; for (const m of coop.mates.values()) m.tick(dt); mine(G.raid && P.down > 0 && coop.mates.get(P.car));
-  if (G.raid && (tp -= dt) < 0) { tp = .05; const it = C.S.eq[P.slot], v = Math.hypot(P.v.x, P.v.z); net.send(['p', r2(P.p.x), r2(P.p.y), r2(P.p.z), r2(P.yaw), r2(P.pitch), P.crouch ? 1.12 : 1.7, r2(P.lean), P.alive ? r2(v) : 0, P.sprint ? 0 : P.ads > .3 || C.shooting() ? 1 : .55, C.reloading() ? 1 : 0, Math.max(0, Math.round(P.hp)), P.alive ? 1 : P.down > 0 ? 2 : 0, P.slot === 'knife' ? 'knife' : it?.id || '', C.S.hero, P.down > 0 ? P.car : 0, P.slot !== 'knife' && it?.mods || null, (P.slot === 'knife' ? C.S.kn : it?.skin) || 0]); }
+  if (G.raid && (tp -= dt) < 0) { tp = .05; const it = C.S.eq[P.slot], v = Math.hypot(P.v.x, P.v.z); net.send(['p', r2(P.p.x), r2(P.p.y), r2(P.p.z), r2(P.yaw), r2(P.pitch), P.crouch ? 1.12 : 1.7, r2(P.lean), P.alive ? r2(v) : 0, P.sprint ? 0 : P.ads > .3 || C.shooting() ? 1 : .55, C.reloading() ? 1 : 0, Math.max(0, Math.round(P.hp)), P.alive ? 1 : P.down > 0 ? 2 : 0, P.slot === 'knife' ? 'knife' : it?.id || '', C.S.hero, P.down > 0 ? P.car : 0, P.slot !== 'knife' && it?.mods || null, (P.slot === 'knife' ? knifeLook(C.S.kt, C.S.kn) : it?.skin) || 0]); }
   if (coop.role === 'host' && (ts -= dt) < 0) { ts = .066; net.send(['s', r2(G.t), r2(C.left), G.foes.filter((f) => !f.dead).map((f) => [f.id, r2(f.p.x), r2(f.p.y), r2(f.p.z), r2(f.yaw), r2(f.pitch || 0), f.state === 'fight' ? 1 : 0, r2(f.aim), r2(f.v), f.rl > 0 ? 1 : 0])]); }
 };
 const pj = V(); coop.marks = (cam, hide) => { for (const m of coop.mates.values()) { const on = m.inRaid && m.to.y > -20 && !hide && !(m.down && m.car === net.id) && pj.set(m.p.x, m.p.y + (m.down ? m.car ? 2.25 : .7 : m.h + .28), m.p.z).project(cam).z < 1 && Math.abs(pj.x) < 1.02; m.el.style.display = on ? '' : 'none'; if (!on) continue; m.el.style.left = (pj.x + 1) * 50 + '%'; m.el.style.top = Math.max(8, Math.min(90, (1 - pj.y) * 50)) + '%'; m.el.className = m.down ? 'dn' : ''; const h = `${m.name}${m.down ? m.car ? '<em>被背著</em>' : '<em>倒地，快去救</em>' : `<i><s style="width:${m.hp}%"></s></i>`}${m.p.distanceTo(P.p) > 12 ? `<b>${Math.round(m.p.distanceTo(P.p))} m</b>` : ''}`; if (m.h_ !== h) m.el.innerHTML = m.h_ = h; } };

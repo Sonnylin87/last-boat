@@ -23,9 +23,10 @@ const cvs = {}, tex = {}, mats = new Map(), url = {};
 function paint(k) { if (cvs[k]) return cvs[k]; const c = cvs[k] = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H; const im = g.createImageData(W, H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = P[k](i / H, 1 - j / H), o = (j * W + i) * 4; im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255; } g.putImageData(im, 0, 0); return c; }
 export const knifeTile = (k) => url[k] ||= paint(k).toDataURL('image/webp', .85);
 // 刀身貼花紋（刀刃留一條原本的鋼），刀柄染上搭配的顏色
+export function skinTexOf(k) { if (!tex[k]) { const t = tex[k] = new THREE.CanvasTexture(paint(k)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return tex[k]; }
 export function knifeMat(m, k) {
-  const id = m.uuid + k; let q = mats.get(id); if (q) return q; q = m.clone(); mats.set(id, q); const d = KSKINS[k]; if (!tex[k]) { const t = tex[k] = new THREE.CanvasTexture(paint(k)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
-  const u = { tKn: { value: tex[k] }, cKn: { value: new THREE.Color(d.h) }, mKn: { value: new THREE.Vector2(d.m ? .62 : .12, d.m ? .3 : .46) } };
+  const id = m.uuid + k; let q = mats.get(id); if (q) return q; q = m.clone(); mats.set(id, q); const d = KSKINS[k]; 
+  const u = { tKn: { value: skinTexOf(k) }, cKn: { value: new THREE.Color(d.h) }, mKn: { value: new THREE.Vector2(d.m ? .62 : .12, d.m ? .3 : .46) } };
   q.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKn = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tKn; uniform vec3 cKn; uniform vec2 mKn; varying vec3 vKn;').replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
     { float b = smoothstep(-.036, -.04, vKn.z); vec2 w = vec2((-.036 - vKn.z) / .1875, (vKn.y + .0155) / .029); float e = smoothstep(.1, .15, w.y), l = dot(diffuseColor.rgb, vec3(.333)); vec3 p = texture2D(tKn, clamp(w, .005, .995)).rgb; diffuseColor.rgb = mix(mix(diffuseColor.rgb, cKn * clamp(.55 + l * 4., .5, 1.3), .85), mix(diffuseColor.rgb, p, e), b); metalnessFactor = mix(metalnessFactor * .5, mix(metalnessFactor, mKn.x, e), b); roughnessFactor = mix(roughnessFactor, mix(roughnessFactor, mKn.y, e), b); }`); }; q.customProgramCacheKey = () => 'knifeskin'; return q;
 }

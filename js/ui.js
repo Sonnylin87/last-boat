@@ -114,7 +114,7 @@ const TABS = { go: '出擊', hero: '角色', coop: '組隊', stash: '倉庫', sh
 const me = () => (localStorage.lastboat_name || '玩家').slice(0, 8), esc2 = (s) => s.replace(/[&<>"]/g, ''); // 房間裡的「出發」按鈕
 const goText = () => !net.up ? '出發' : net.host ? [...net.peers.keys()].every((i) => coop.ready.has(i)) ? net.peers.size ? `${net.peers.size + 1} 人出發` : '出發' : '等隊友準備' : coop.ready.has(net.id) ? '取消準備' : '準備好了';
 export function base(tab = ui.tab) {
-  logBook(); if (tab !== 'gun') ui.pv = null; if (tab !== 'show') { ui.cs = -1; ui.vf = tab === ui.tab ? ui.vf : null; }
+  logBook(); if (tab !== 'gun') ui.pv = ui.pt = null; if (tab !== 'show') { ui.cs = -1; ui.vf = tab === ui.tab ? ui.vf : null; }
   ui.tab = tab; ui.sel = null; ui.right = tab === 'stash' || tab === 'gun' ? { g: S.stash, t: '倉庫', stash: 1 } : null; const m = $('#base'), b = $('#body'); m.classList.add('on'); const ready = TASKS.filter((t) => !S.done[t.id] && tprog(t) >= t.n).length; $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${ic(k)}${t}${k === 'task' && ready ? `<u>${ready}</u>` : ''}</button>`).join(''); money(); b.className = 't-' + tab; host = null;
   if (tab === 'stash') return draw(b); if (tab === 'gun') return gunTab(b); if (tab === 'show') return showTab(b);
   if (tab === 'go') {

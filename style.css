@@ -122,4 +122,5 @@ button{font:inherit;color:var(--t);background:#cfe8e314;border:1px solid var(--l
 /* 靶場 */
 .gm .tr{position:absolute;right:14px;top:58px;z-index:1;background:var(--a);color:#1c0b02;border:0;font-weight:700}.gm .tr:hover{background:#ff9558}#task .rg span{display:block}
 /* 刀皮 */
-.bn .gl .kf .i{grid-row:1/3;width:38px;height:38px;margin:0 auto}.sks.ks{grid-template-columns:repeat(2,1fr)}.ks .tl_{height:54px;background-size:100% 100%}
+.bn .gl .kf .ki{grid-row:1/3;width:70px;height:28px}.sks.ks{grid-template-columns:repeat(2,1fr)}.ks .tl_{height:54px;background-size:100% 100%}
+.ki{color:#dfe7e6;display:block}.kt .ki{width:100%;height:42px;padding:7px 10px 0}.kt .no .ki{opacity:.6}.kt .pv .ki,.kt .on .ki{opacity:1}#wep .pic .ki{height:100%;width:230px;filter:drop-shadow(0 1px 3px #000a)}.touch #wep .pic .ki{width:110px}

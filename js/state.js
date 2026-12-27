@@ -1,5 +1,5 @@
 // 存檔與裝備規則
-import { ITEMS, UPG, TASKS, SKINS, KSKINS, modFits, PITY, MAPIDS, grades } from './data.js';
+import { ITEMS, UPG, TASKS, SKINS, KSKINS, KNIVES, modFits, PITY, MAPIDS, grades } from './data.js';
 import { mk, grid, add, del, D, fits, tidy, stow, take, count, gunOf, cleanMods } from './grid.js';
 const KEY = 'lastboat1';
 export let S = null;
@@ -10,7 +10,7 @@ const parse = (k) => { try { const o = JSON.parse(localStorage.getItem(k)); retu
 export const treasure = (d) => !d.slot && !d.ammo && !d.use && !d.mod && !d.card;
 const rid = (n, c) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => c[b % c.length]).join('');
 // 補上新版才有的欄位，舊存檔直接能用
-function fill(o) { if (!/^[a-z0-9]{10}$/.test(o.uid || '')) o.uid = rid(10, 'abcdefghjkmnpqrstuvwxyz23456789'); if (!/^[1-9]\d{5}$/.test(o.room || '')) o.room = rid(1, '123456789') + rid(5, '0123456789'); o.fr ||= []; o.skins ||= {}; o.kns ||= {}; if (!o.kns[o.kn]) o.kn = ''; o.book ||= {}; o.show = Array.from({ length: 12 }, (_, i) => o.show?.[i] || null); return o; }
+function fill(o) { if (!/^[a-z0-9]{10}$/.test(o.uid || '')) o.uid = rid(10, 'abcdefghjkmnpqrstuvwxyz23456789'); if (!/^[1-9]\d{5}$/.test(o.room || '')) o.room = rid(1, '123456789') + rid(5, '0123456789'); o.fr ||= []; o.skins ||= {}; o.kns ||= {}; if (!o.kns[o.kn]) o.kn = ''; o.kts ||= {}; if (!o.kts[o.kt]) o.kt = ''; o.book ||= {}; o.show = Array.from({ length: 12 }, (_, i) => o.show?.[i] || null); return o; }
 export function load() { let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* 無痕模式 */ } S = parse(KEY); if (S) { try { localStorage.setItem(KEY + '_b', raw); } catch { /* 空間不夠就算了 */ } } else { try { if (raw) localStorage.setItem(KEY + '_bad', raw); } catch { /* 同上 */ } S = parse(KEY + '_b') || fresh(); } fill(S); navigator.storage?.persist?.().catch(() => {});
   if (!S.hero) S.hero = 'wind'; if (!MAPIDS.includes(S.map)) S.map = 'harbor'; if (!('main2' in S.eq)) S.eq.main2 = null; fixBag(); // 舊存檔沒有第二把主武器
   // 本機作弊：?money=1000000 加錢一次，加完就把網址改回來，重新整理不會再加
@@ -32,7 +32,7 @@ export function cleanSave(o) {
   for (const k in s.eq) { const it = cleanItem(o.eq[k]); s.eq[k] = it && ITEMS[it.id].slot === (k === 'main2' ? 'main' : k) ? it : null; if (s.eq[k]) { delete it.x; delete it.y; delete it.rot; } } s.stash = cleanGrid(o.stash, 10, UPG.stash.v[lv.stash]); s.bag = cleanGrid(o.bag, ...(s.eq.bag ? ITEMS[s.eq.bag.id].cap : [4, 2])); s.safe = cleanGrid(o.safe, ...UPG.safe.v[lv.safe]);
   for (const t of TASKS) { if (o.done?.[t.id]) s.done[t.id] = 1; if (o.prog?.[t.k]) s.prog[t.k] = nm(o.prog[t.k], 0, 1e12); } for (const k in s.stat) s.stat[k] = Math.floor(nm(o.stat?.[k], 0, 1e12)); const p = o.opt || {}; Object.assign(s.opt, { sens: nm(p.sens, .3, 2.5, 1), vol: nm(p.vol, 0, 1, .8), auto: p.auto === 0 ? 0 : 1, q: ['low', 'mid', 'high'].includes(p.q) ? p.q : '' }); if ('gun' in p) s.opt.gun = nm(p.gun, 0, 1.4, 1);
   if (Array.isArray(o.gifts)) s.gifts = o.gifts.filter((g) => /^[0-9a-f]{8}$/.test(g)).slice(0, 50); if (o.last?.eq) { const eq = {}, it = {}; for (const k in s.eq) if (has(ITEMS, o.last.eq[k])) eq[k] = o.last.eq[k]; for (const k in o.last.it || {}) if (has(ITEMS, k)) it[k] = Math.floor(nm(o.last.it[k], 0, 999)); const md = {}, sk = {}; for (const k of ['main', 'main2', 'side']) if (eq[k]) { const m = cleanMods(eq[k], o.last.md?.[k]); if (m) md[k] = m; if (has(SKINS, o.last.sk?.[k])) sk[k] = o.last.sk[k]; } s.last = { eq, it, md, sk }; }
-  s.uid = o.uid; s.room = o.room; s.pity = Math.floor(nm(o.pity, 0, PITY - 1)); s.skins = {}; for (const k in o.skins || {}) if (has(SKINS, k)) s.skins[k] = 1; s.kns = {}; for (const k in o.kns || {}) if (has(KSKINS, k)) s.kns[k] = 1; s.kn = has(s.kns, o.kn) ? o.kn : ''; s.book = {}; for (const k in o.book || {}) if (has(ITEMS, k) && treasure(ITEMS[k])) s.book[k] = 1; s.show = (Array.isArray(o.show) ? o.show : []).map((k) => has(ITEMS, k) && treasure(ITEMS[k]) ? k : null);
+  s.uid = o.uid; s.room = o.room; s.pity = Math.floor(nm(o.pity, 0, PITY - 1)); s.skins = {}; for (const k in o.skins || {}) if (has(SKINS, k)) s.skins[k] = 1; s.kns = {}; for (const k in o.kns || {}) if (has(KSKINS, k)) s.kns[k] = 1; s.kn = has(s.kns, o.kn) ? o.kn : ''; s.kts = {}; for (const k in o.kts || {}) if (has(KNIVES, k)) s.kts[k] = 1; s.kt = has(s.kts, o.kt) ? o.kt : ''; s.book = {}; for (const k in o.book || {}) if (has(ITEMS, k) && treasure(ITEMS[k])) s.book[k] = 1; s.show = (Array.isArray(o.show) ? o.show : []).map((k) => has(ITEMS, k) && treasure(ITEMS[k]) ? k : null);
   s.fr = (Array.isArray(o.fr) ? o.fr : []).slice(0, 60).filter((f) => /^[a-z0-9]{10}$/.test(f?.id || '')).map((f) => ({ id: f.id, n: String(f.n || '玩家').slice(0, 12), h: /^[a-z]{1,8}$/.test(f.h) ? f.h : 'wind', room: /^\d{6}$/.test(f.room) ? f.room : '', t: nm(f.t, 0, 1e14), c: Math.floor(nm(f.c, 0, 1e6)), sc: (Array.isArray(f.sc) ? f.sc : []).filter((k) => has(ITEMS, k)).slice(0, 12) })); return fill(s);
 }
 export async function readSave(t) {

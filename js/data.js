@@ -69,6 +69,8 @@ export const SKINS = {
   mist: { n: '海霧', r: 1, buy: 9000 }, olive: { n: '山林', r: 1, buy: 9000 }, dune: { n: '沙丘', r: 1, buy: 9000 }, rust: { n: '鏽船身', r: 2, buy: 22000 }, hazard: { n: '碼頭警示', r: 2, buy: 22000 }, ice: { n: '冰裂', r: 2, buy: 22000 },
   neon: { n: '夜市霓虹', r: 3, buy: 52000 }, cobalt: { n: '青花', r: 3, buy: 52000 }, floral: { n: '阿嬤花布', r: 3, buy: 52000 }, marble: { n: '黑金石', r: 4, buy: 130000 }, scale: { n: '翠鱗', r: 4, buy: 130000 }, lastboat: { n: '末班船夕照', r: 5, buy: 380000 },
 };
+// 刀型：模型在 js/blades.js，只有外觀不同，傷害和速度都一樣
+export const KNIVES = { fish: { n: '魚刀', r: 1, buy: 15000 }, dagger: { n: '雙刃匕首', r: 2, buy: 30000 }, kukri: { n: '狗腿刀', r: 3, buy: 55000 }, claw: { n: '爪刀', r: 4, buy: 130000 }, tanto: { n: '和式短刀', r: 4, buy: 130000 }, fly: { n: '蝴蝶刀', r: 5, buy: 260000 } };
 // 刀皮：花紋在 js/knives.js 現畫。h 刀柄顏色、m 金屬感
 export const KSKINS = {
   barnacle: { n: '藤壺鏽', r: 1, buy: 8000, h: 0x4a3628 }, navy: { n: '水手藍', r: 1, buy: 8000, h: 0x1a2f4c }, marsh: { n: '濕地迷彩', r: 1, buy: 8000, h: 0x3a4228 }, weave: { n: '黑纖維', r: 2, buy: 20000, h: 0x202428 }, tiger: { n: '虎斑', r: 2, buy: 20000, h: 0x7a3a10 }, net: { n: '漁網', r: 2, buy: 20000, h: 0x0e4a50 },
