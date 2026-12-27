@@ -1,5 +1,6 @@
 // 寫實人物：動作混合、雙手持槍（反向運動）、防彈背心與頭盔、倒地
 import * as THREE from 'three';
+import { gait, legs } from './gait.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { shade, studio } from './map.js';
@@ -8,7 +9,7 @@ const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 const rbs = new Map(), rb = (...a) => { const k = a.join(); if (!rbs.has(k)) rbs.set(k, new RoundedBoxGeometry(a[0], a[1], a[2], 3, a[3])); return rbs.get(k); }; // 裝備方塊共用
 const mats = new Map(); const cm = (m, plain) => { const key = m.uuid + (plain ? 'p' : ''); if (!mats.has(key)) { const n = m.clone(); if (n.transparent) { n.transparent = false; n.depthWrite = true; n.alphaTest = .35; n.side = THREE.DoubleSide; } if (m.name === 'g_glow') { const g = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.8, 1.8, 1.8) }); mats.set(key, g); return g; } n.vertexColors = true; { const kd = /skin|hair|brow|lash|poly|short\d|bob|pony|long\d/.test(m.name) ? 'char' : /hard|metal|glass|shoes/.test(m.name) ? 'hard' : 'gear'; plain ? studio(n, kd) : shade(n, 0, kd); } mats.set(key, n); } return mats.get(key); };
 export function spin(bn, q) { bn.parent.getWorldQuaternion(q1); q2.copy(q1).invert().multiply(q).multiply(q1); bn.quaternion.premultiply(q2); bn.updateMatrixWorld(true); } // 以世界座標旋轉一根骨頭
-const aim = (bn, from, to) => { bn.getWorldPosition(c); a.copy(from).sub(c).normalize(); b.copy(to).sub(c).normalize(); spin(bn, q3.setFromUnitVectors(a, b)); };
+export const aim = (bn, from, to) => { bn.getWorldPosition(c); a.copy(from).sub(c).normalize(); b.copy(to).sub(c).normalize(); spin(bn, q3.setFromUnitVectors(a, b)); };
 export class Rig {
   constructor(src, plain) {
     this.o = clone(src.scene); this.o.traverse((m) => { if (m.isMesh) { m.material = cm(m.material, plain); m.frustumCulled = false; m.castShadow = !plain; m.receiveShadow = !plain; } }); let sk = null; this.o.traverse((m) => { if (!m.isSkinnedMesh) return; if (sk && sk.bones.length === m.skeleton.bones.length && sk.bones.every((q, i) => q === m.skeleton.bones[i] && sk.boneInverses[i].equals(m.skeleton.boneInverses[i]))) m.bind(sk, m.bindMatrix); else sk ||= m.skeleton; }); // 全身共用一組骨架
@@ -31,8 +32,10 @@ export class Rig {
   arm(s, wrist, f, sd, pole) {
     const u = this.b['upperarm_' + s], l = this.b['lowerarm_' + s], h = this.b['hand_' + s], [A, B] = this.la[s === 'l' ? 0 : 1], S = u.getWorldPosition(d).clone(), dir = wrist.clone().sub(S); let L = dir.length(); const mx = (A + B) * .995, T = wrist.clone(); if (L > mx) { T.copy(S).addScaledVector(dir, mx / L); L = mx; } dir.normalize(); const x = (A * A - B * B + L * L) / (2 * L), y = Math.sqrt(Math.max(0, A * A - x * x)), p = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), E = S.addScaledVector(dir, x).addScaledVector(p, y);
     aim(u, l.getWorldPosition(e).clone(), E); aim(l, h.getWorldPosition(e).clone(), T);
-    const F = this['f' + s], Sd = this['s' + s], bas = (f1, s1) => q1.clone().setFromRotationMatrix(m1.makeBasis(f1, s1, V().crossVectors(f1, s1))), want = bas(f.clone().normalize(), sd.clone().addScaledVector(f, -sd.dot(f)).normalize()), have = bas(F, Sd).invert(), w = want.multiply(have); h.parent.getWorldQuaternion(q2).invert(); h.quaternion.copy(q2.multiply(w)); h.updateMatrixWorld(true);
+    const F = this['f' + s], Sd = this['s' + s], bas = (f1, s1) => q1.clone().setFromRotationMatrix(m1.makeBasis(f1, s1, V().crossVectors(f1, s1))), want = bas(f.clone().normalize(), sd.clone().addScaledVector(f, -sd.dot(f)).normalize()), have = bas(F, Sd).invert(), w = want.multiply(have); h.parent.getWorldQuaternion(q2).invert(); h.quaternion.copy(q2.multiply(w)); if (this.hr) this.twist(l, h, this.hr[s]); h.updateMatrixWorld(true);
   }
+  // 第一人稱：手腕的扭轉改由整段前臂一起轉，袖口才不會被擰破（hr＝手腕原本的角度）
+  twist(l, h, r) { const d1 = h.quaternion.clone().multiply(r.clone().invert()), a = h.position.clone().normalize(), t = new THREE.Quaternion(0, 0, 0, d1.w); const k = d1.x * a.x + d1.y * a.y + d1.z * a.z; t.set(a.x * k, a.y * k, a.z * k, d1.w); if (t.lengthSq() < 1e-6) return; t.normalize(); if (t.w < 0) t.set(-t.x, -t.y, -t.z, -t.w); this.tw = 2 * Math.acos(Math.min(1, t.w)); l.quaternion.multiply(t); h.quaternion.premultiply(t.invert()); l.updateMatrixWorld(true); }
   curl(s, k, idx = k) { const h = this.b['hand_' + s], qh = h.getWorldQuaternion(Q()), f = this['f' + s].clone().applyQuaternion(qh), sd = this['s' + s].clone().applyQuaternion(qh), palm = V().crossVectors(f, sd).multiplyScalar(s === 'r' ? 1 : -1), ax = V().crossVectors(f, palm); for (const n of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) spin(this.b[`${n}_${j}_${s}`], q3.setFromAxisAngle(ax, (n === 'index' ? idx : k) * (j === '01' ? .75 : 1))); spin(this.b['thumb_02_' + s], q3.setFromAxisAngle(f, s === 'r' ? .3 : -.3)); }
   // 左手：從托著護木（k＝0）到整隻手握成拳（k＝1，握把、彈匣、手榴彈）；c 是握住的中心點、q 是物體的方向、r 是物體的粗細
   left(lo, k, P, R, fingers, r = .016) {
@@ -44,17 +47,18 @@ export class Rig {
   grip(lo = null, fingers, fist = 0, r) {
     const g = this.gun, G = g.o, s = g.s, qg = G.getWorldQuaternion(Q()), P = (x, y, z) => G.localToWorld(V().set(x, y, z)), R = (x, y, z) => V().set(x, y, z).applyQuaternion(qg);
     if (s.knife) { // 拳握：刀柄橫過掌心，食指靠護手、小指靠刀尾，拇指壓在旁邊
-      const h = s.hold; this.arm('r', P(...h.w), R(...h.f), R(0, 0, 1), R(...h.p)); this.curl('r', h.c, h.c); for (const [n, x, y, z] of h.t) aim(this.b[n + '_r'], this.b[n === 'thumb_01' ? 'thumb_02_r' : 'thumb_03_r'].getWorldPosition(V()), P(x, y, z)); spin(this.b.thumb_03_r, q3.setFromAxisAngle(R(0, 0, 1), h.b));
-      if (lo) this.left(lo, fist, P, R, fingers, r); return;
+      const h = s.hold; const kl = this.kl; this.arm('r', P(...h.w), R(...h.f), R(0, 0, 1), kl ? kl.pr : R(...h.p)); this.curl('r', h.c, h.c); for (const [n, x, y, z] of h.t) aim(this.b[n + '_r'], this.b[n === 'thumb_01' ? 'thumb_02_r' : 'thumb_03_r'].getWorldPosition(V()), P(x, y, z)); spin(this.b.thumb_03_r, q3.setFromAxisAngle(R(0, 0, 1), h.b));
+      if (lo) this.left(lo, fist, P, R, fingers, r); else if (kl) { this.arm('l', kl.w, kl.f, kl.s, kl.pl); if (fingers) this.curl('l', kl.c, kl.c * .7); } return;
     }
     this.arm('r', P(.03, -.045, .085), R(-.12, .12, -1), R(0, -1, -.12), R(.8, -1, .3)); if (fingers) this.curl('r', 1.05, .5);
     const fp = lo || s.fore; if (s.pistol && !lo) { this.arm('l', P(-.05, -.07, .06), R(.45, .12, -1), R(.1, -1, -.1), R(-.8, -1, .3)); if (fingers) this.curl('l', 1.0); } else { this.left(fp, lo ? fist : +!!s.vg, P, R, fingers, r); }
   }
   play(n) { this.cur = this.a[n] ? n : n === 'sprint' ? 'jog' : 'idle'; }
-  update(dt, v = 0) {
+  // dir＝移動方向和面對方向差幾度（弧度）；腳步由 gait.js 用算的，不用動作檔
+  update(dt, v = 0, dir = 0) {
     if (this.dead) return this.fall(dt); for (const n in this.a) { const t = n === this.cur ? 1 : 0, w = this.w[n] = damp(this.w[n] ?? t, t, 9, dt); this.a[n].setEffectiveWeight(w < .01 ? 0 : w); if (n === 'walk') this.a[n].timeScale = Math.min(2, Math.max(.6, v / 1.35)); if (n === 'jog') this.a[n].timeScale = Math.min(1.5, Math.max(.7, v / 2.9)); }
     // 動畫沒動到的骨頭不會自己歸位，先還原再疊上彎腰、歪頭，免得越彎越多
-    this.bs ||= ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'].filter((n) => this.b[n]).map((n) => [this.b[n], this.b[n].quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); this.mx.update(dt); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true);
+    this.bs ||= ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'].filter((n) => this.b[n]).map((n) => [this.b[n], this.b[n].quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); legs(this, 0); this.mx.update(dt); legs(this, 1); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true); gait(this, dt, v, dir);
   }
   bend(n, ax, r) { spin(this.b[n], q3.setFromAxisAngle(ax, r)); }
   die(dir) { this.dead = .001; this.dir = dir; this.y0 = this.o.rotation.y; this.rest = {}; for (const n of ['spine_01', 'spine_03', 'neck_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) this.rest[n] = this.b[n].quaternion.clone(); const r = () => Math.random(); this.pose = { spine_01: -.1 + r() * .5, spine_03: r() * .3, neck_01: -.4 + r() * .8, thigh_l: -.2 - r() * .7, thigh_r: -r() * .5, calf_l: .3 + r() * 1, calf_r: .2 + r() * .7 }; }

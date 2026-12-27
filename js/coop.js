@@ -33,7 +33,7 @@ class Mate { // 欄位和玩家一樣，敵人可以直接拿來當目標
   get moving() { return this.v > .5; } get sprint() { return this.v > 4.6; } get crouch() { return this.th < 1.4; }
   arm(id, mods, skin) { const mo = Object.hasOwn(ITEMS, id) && ITEMS[id].gun ? cleanMods(id, mods) : null, key = id + modKey({ mods: mo }) + '|' + skin; if (key === this.gkey) return; this.gkey = key; if (this.gun) G.scene.remove(this.gun.o); this.gid = id; this.gun = id === 'knife' || Object.hasOwn(ITEMS, id) && ITEMS[id].gun ? gun(id, 1, mo, skin) : null; if (this.gun) { G.scene.add(this.gun.o); this.rig.gun = this.gun; } }
   pose(rig) { // 蹲下
-    this.cr = damp(this.cr, this.th < 1.4 ? 1 : 0, 10, .033); if (this.cr < .02) return; const k = this.cr; ax.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); for (const [s, a] of [['l', -1.25], ['r', -.75]]) { rig.bend('thigh_' + s, ax, a * k); rig.bend('calf_' + s, ax, 1.85 * k); rig.bend('foot_' + s, ax, (-1.85 - a) * k); } rig.o.updateMatrixWorld(true); rig.o.position.y -= Math.max(0, Math.min(rig.pos('foot_l', f1).y, rig.pos('foot_r', f2).y) - this.p.y - .09); rig.o.updateMatrixWorld(true);
+    this.cr = damp(this.cr, this.th < 1.4 ? 1 : 0, 10, .033); const k = this.cr * (1 - (rig.gw || 0)); if (k < .02) return; ax.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); for (const [s, a] of [['l', -1.25], ['r', -.75]]) { rig.bend('thigh_' + s, ax, a * k); rig.bend('calf_' + s, ax, 1.85 * k); rig.bend('foot_' + s, ax, (-1.85 - a) * k); } rig.o.updateMatrixWorld(true); rig.o.position.y -= Math.max(0, Math.min(rig.pos('foot_l', f1).y, rig.pos('foot_r', f2).y) - this.p.y - .09); rig.o.updateMatrixWorld(true);
   }
   tick(dt) {
     const far = this.p.distanceTo(P.p), on = this.inRaid && far < 110 && this.to.y > -20; this.rig.o.visible = on && !(this.down && this.car === net.id); if (this.gun) this.gun.o.visible = on && !this.down;
@@ -83,7 +83,7 @@ coop.hit = (f, dm, hd, pen) => net.send(['hit', f.id, r2(dm), hd ? 1 : 0, r2(pen
 coop.noise = (r, l) => net.send(['n', r, l], 1);
 coop.shot = (k, to, q) => all(['ps', k, r2(to.x), r2(to.y), r2(to.z), q ? 1 : 0]);
 coop.ping = (p, foe) => all(p ? ['pin', r2(p.x), r2(p.y), r2(p.z), foe] : ['pin']);
-coop.skill = (m) => all(['sk', ...m]); coop.slash = () => all(['sl']); coop.door = (i) => all(['door', i]); coop.askBoat = () => net.send(['boatq'], 1); coop.revive = (m) => net.send(['rev'], m.id); coop.carry = (m, v) => net.send(['cr', v ? 1 : 0], m.id); coop.out = (win, e) => all(['out', win ? 1 : 0, C.M.EXITS.findIndex((q) => q.id === e?.id)]);
+coop.skill = (m) => all(['sk', ...m]); coop.slash = () => all(['sl']); coop.door = (i) => all(['door', i]); coop.glass = (l, d) => all(['gl', l, r2(d.x), r2(d.y), r2(d.z)]); coop.askBoat = () => net.send(['boatq'], 1); coop.revive = (m) => net.send(['rev'], m.id); coop.carry = (m, v) => net.send(['cr', v ? 1 : 0], m.id); coop.out = (win, e) => all(['out', win ? 1 : 0, C.M.EXITS.findIndex((q) => q.id === e?.id)]);
 // 開箱：同一時間只有一個人能開；內容在關上時同步
 coop.open = (b) => {
   if (b.by && b.by !== net.id) return C.toast(`${esc(net.peers.get(b.by)?.name || '隊友')}正在搜這裡`);
@@ -110,6 +110,7 @@ on.pin = raid(0, (i, x, y, z, foe) => { const m = mate(i); if (!m || !G.raid) re
 on.sk = raid(0, (i, k, x, y, z, a, b, c) => { const m = mate(i); if (!m || !G.raid && !H() || !Object.hasOwn(SKILLS, k) || !num(x, y, z, a) || SKILLS[k].throw && !num(b, c) || Math.hypot(x - m.to.x, z - m.to.z) > 8) return; C.skill(k, x, y, z, a, b, c); });
 on.sl = raid(0, (i) => { const m = mate(i); if (!m) return; m.kick = 4; G.sfx.noise(.14, .2, 2200, 'bandpass', .7, m.p); });
 on.door = raid(0, (_, i) => { const d = C.M.doors[i]; if (d && !d.open) { C.M.setDoor(true, i); G.sfx.unlock(d.p); } });
+on.gl = raid(0, (_, l, x, y, z) => { if (G.raid) C.glass.net(l, x, y, z); });
 on.rev = raid(0, (i) => C.revived(mate(i)?.name));
 // 只有房主會處理
 boss('hit', (m, id, dm, hd, pen) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead || !num(dm, pen)) return; if (f.hit(Math.max(0, Math.min(9999, dm)), hd, Math.max(0, Math.min(1, pen)), m.p, m) === 2) { C.corpse(f); net.send(['kill', f.type, hd ? 1 : 0], m.id); } });
