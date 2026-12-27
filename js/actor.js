@@ -61,6 +61,13 @@ export class Rig {
     this.bs ||= Object.values(this.b).map((o) => [o, o.quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); legs(this, 0); this.mx.update(dt); legs(this, 1); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true); gait(this, dt, v, dir);
   }
   bend(n, ax, r) { spin(this.b[n], q3.setFromAxisAngle(ax, r)); }
+  // 側身探頭：頭往右（負的往左）移 x 公尺，和本人鏡頭的位置一致；骨盆帶一點、其餘靠脊椎，腳留在原地。回傳上半身歪了幾度（弧度）
+  leanTo(x, yaw) {
+    const F = V().set(Math.sin(yaw), 0, Math.cos(yaw)), R = V().set(-Math.cos(yaw), 0, Math.sin(yaw)), b = this.b, h0 = this.pos('head', V()), pv = this.pos('pelvis', V()), a = x * .36, hp = pv.y - Math.min(this.pos('foot_l', V()).y, this.pos('foot_r', V()).y);
+    b.pelvis.position.copy(b.pelvis.parent.worldToLocal(pv.addScaledVector(R, Math.sin(a) * hp))); b.pelvis.updateMatrixWorld(true); this.bend('pelvis', F, a); for (const s of 'lr') this.bend('foot_' + s, F, -a);
+    let t = 0; for (let i = 0; i < 4; i++) { const h = this.pos('head', V()), k = Math.max(-.9 - t, Math.min(.9 - t, (x - h.clone().sub(h0).dot(R)) / Math.max(.3, h.y - this.pos('spine_01', V()).y))); t += k; this.bend('spine_01', F, k * .5); this.bend('spine_02', F, k * .3); this.bend('spine_03', F, k * .2); this.bend('neck_01', F, -k * .5); }
+    this.o.updateMatrixWorld(true); return a + t;
+  }
   die(dir) { this.dead = .001; this.dir = dir; this.y0 = this.o.rotation.y; this.rest = {}; for (const n of ['spine_01', 'spine_03', 'neck_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) this.rest[n] = this.b[n].quaternion.clone(); const r = () => Math.random(); this.pose = { spine_01: -.1 + r() * .5, spine_03: r() * .3, neck_01: -.4 + r() * .8, thigh_l: -.2 - r() * .7, thigh_r: -r() * .5, calf_l: .3 + r() * 1, calf_r: .2 + r() * .7 }; }
   fall(dt) {
     if (this.dead >= 1) return; this.dead = Math.min(1, this.dead + dt * 1.55); const t = this.dead, k = t < .75 ? (t / .75) ** 2.2 : 1 - Math.sin((t - .75) / .25 * Math.PI) * .035, r = this.dir > 0 ? 1.5 : -1.52; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.slerp(q, Math.min(1, t * 1.6)); this.o.rotation.set(0, this.y0, 0); this.o.updateMatrixWorld(true);
