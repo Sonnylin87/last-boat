@@ -1,6 +1,6 @@
 // 舊港地圖：全部用程式擺放（牆、貨櫃、樓梯都是方塊，所以碰撞和導航可以直接從方塊算出來）
 import { furnish } from './furni.js';
-import * as THREE from 'three'; import { NEW1, setMap, TEX1, CONT, GLSL, corrugate, deck, levels, skip } from './harbor2.js';
+import * as THREE from 'three'; import { PLANT, gone, plant } from './harbor3.js'; import { town } from './harbor4.js'; import { NEW1, setMap, TEX1, CONT, GLSL, corrugate, deck, levels, skip } from './harbor2.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -19,7 +19,7 @@ export const EXITS = [], CAMPS = [], SPAWNS = [], ZONES = {}, AREAS = []; // 目
 export let cur = null; // 目前地圖的設定（見 maps.js 和下面的 HARBOR）
 // 隊數按地圖面積算；大地圖的人集中在幾個區，所以封頂在這張地圖的重生點數
 export const squadCount = (per) => Math.min(CAMPS.length, Math.max(2, Math.round(4 * B.x * B.z / per)));
-const HARBOR = { id: 'harbor', n: '南埔港', d: '貨櫃場、倉庫、辦公樓，地方小、遭遇快', size: [70, 55], time: 1, bake: NEW1 ? 'bake_new' : 'bake', start: [0, 46], cam: [30, 17, 46, -6, 1, -8], indoor: [[-14, 22, 0, 8, -44, -20], [36, 60, 0, 7.4, -16, 4], [-58, -42, 0, 4.6, 20, 36], [8, 14, 0, 3.2, 40, 46], [52, 62, 0, 3.6, 34, 44], [27, 45, 0, 5, -46, -33]],
+const HARBOR = { id: 'harbor', n: '南埔港', d: '貨櫃場、倉庫、辦公樓，地方小、遭遇快', size: [70, 55], time: 1, bake: PLANT ? 'bake_plant' : NEW1 ? 'bake_new' : 'bake', start: [0, 46], cam: [30, 17, 46, -6, 1, -8], indoor: [[-14, 22, 0, 8, -44, -20], [36, 60, 0, 7.4, -16, 4], [-58, -42, 0, 4.6, 20, 36], [8, 14, 0, 3.2, 40, 46], [52, 62, 0, 3.6, 34, 44], [27, 45, 0, 5, -46, -33]],
   exits: [
   { id: 'gate', n: '南門檢查哨', x: 0, z: 50, r: 4, d: '隨時可用' }, { id: 'boat', n: '接駁小船', x: -4, z: -51, r: 4, d: '先按 F 發信號，等 40 秒' },
   { id: 'sewer', n: '退潮排水口', x: -66, z: 15, r: 3.5, d: '剩 5 分鐘時退潮才會打開' }, { id: 'car', n: '黑市司機', x: 65, z: 11, r: 4, d: '車資 $2,500' },
@@ -33,7 +33,7 @@ const HARBOR = { id: 'harbor', n: '南埔港', d: '貨櫃場、倉庫、辦公�
 ],
   spawns: [[-62, 48], [63, 49], [63, -46], [-64, -49], [30, 50]], zones: {
   yard: [[-60, -30], [-45, -20], [-30, -36], [-48, 2], [-28, -8], [-62, -6], ...(NEW1 ? [[-40.5, 2.6, -11.5]] : [])], ware: [[-10, -24], [2, -30], [10, -40], [18, -24], [3, -16], [24, -34]], office: [[48, 1], [40, -6], [56, -6], [33, -2], [48, 8]],
-  shop: [[-50, 28], [-38, 27], [-50, 40], [-36, 14], ...(NEW1 ? [[-45.5, 4.85, 28.5]] : [])], fuel: [[36, 20], [46, 40], [50, 28], [64, 30], ...(NEW1 ? [[45.5, 2.4, 18.5]] : [])], yard2: [[0, 8], [14, 16], [-14, 22], [20, 34], [0, 34], ...(NEW1 ? [[25.5, 1.2, 15.5], [15.5, 1.2, -18]] : [])], gate: [[4, 44], [-12, 46], [18, 48], ...(NEW1 ? [[-13.5, 1.2, 39.5]] : [])], market: [[33.8, -39.5], [40, -35], [30, -35], [38, -44.2], [42, -39.5]], tower: [[-30, 3.6, 13], [-32, 3.6, 14.4]], up: [[50, 3.6, -12], [40, 3.6, -6], [57, 3.6, -11], [46, 3.6, 1]],
+  shop: [[-50, 28], [-38, 27], [-50, 40], [-36, 14], ...(NEW1 ? [[-45.5, 4.85, 28.5]] : [])], fuel: [[36, 20], [46, 40], [50, 28], [64, 30], ...(NEW1 ? [[45.5, 2.4, 18.5]] : [])], yard2: [[0, 8], [14, 16], [-14, 22], [20, 34], [0, 34], ...(NEW1 ? [[25.5, 1.2, 15.5], [15.5, 1.2, -18]] : []), ...(PLANT ? [[-7.5, 3.2, 12.5], [12.5, 3.2, 20.5], [-7.5, 3.2, 8.5], [-3.5, 0, 17.5], [38.5, 3.2, 46.5], [43.5, 3.2, 42.8], [42.5, 0, 46.5], [-32.5, 2.6, -32.2], [-47.5, 0, 41.5]] : [])], gate: [[4, 44], [-12, 46], [18, 48], ...(NEW1 ? [[-13.5, 1.2, 39.5]] : [])], market: [[33.8, -39.5], [40, -35], [30, -35], [38, -44.2], [42, -39.5]], tower: [[-30, 3.6, 13], [-32, 3.6, 14.4]], up: [[50, 3.6, -12], [40, 3.6, -6], [57, 3.6, -11], [46, 3.6, 1]],
 },
   areas: [['貨櫃場', -46, -22, 6], ['大倉庫', 4, -31, 8], ['辦公樓', 48, -5, 4], ['修車廠', -50, 29], ['油庫', 43, 29], ['泵房', 57, 40], ['停車場', 21, 21], ['拍賣場', 36, -40, 2], ['瞭望台', -31, 13]], rooms: [{ n: '機房', k: 'keycard', r: [52, 60, -4.4, 3.9], d: [55.7, 3.6, -4.4], at: '辦公樓二樓' }, { n: '檔案室', k: 'morse', r: [36, 44, -16, -7.6], d: [39.65, 3.6, -7.6], at: '辦公樓二樓西側' }, { n: '海關金庫', k: 'goldcard', r: [53.8, 59.2, -32.2, -26.8], d: [56.5, 0, -26.75], at: '辦公樓北邊的小屋' }], road: '港區道路', boss: '港務長',
   env: { sun: [-.55, .5, .42], sc: [1, .78, .52], se: 7.2, h: [1.05, .70, .44], m: [.60, .62, .72], z: [.24, .40, .72], fog: [0xc9a98c, .0048], water: { y: -1.7, z: -505 }, land: 1, wet: 1, far: [0xa79a98, 0x8f8785], exp: .95 }, build() { layout(); detail({ solid, box, H: INDOOR }); } };
@@ -176,20 +176,22 @@ function layout() {
 
   // ===== 中央廣場 =====
   prop('truck', 8, 6, .0, 1.15); prop('truck', -8, 28, 1.57, 1.15); prop('covered_car', 18, 26.5); prop('covered_car', 23.6, 26.6, 3.1); prop('covered_car', 29.2, 26.4); put('chest', 13.6, 6, 1.57); put('carton', -8, 33.6, 0);
-  for (const [x, z, r] of [[-2, -10, 0], [0, -10, .1], [12, -8, 1.4], [20, 6, 1.57], [20, 8, 1.57], [-16, 10, .3], [-14, 10.6, .3], [2, 20, 0], [4, 20.1, 0], [-22, 34, 1.5], [26, 14, .6], [-30, 24, 1.57], [-30, 26, 1.6], [28, -6, 1.57], [28, -24, 1.5], [30, 40, .1], [-34, 44, 0]]) if (!skip(x, z)) prop('concrete_road_barrier', x, z, r);
+  for (const [x, z, r] of [[-2, -10, 0], [0, -10, .1], [12, -8, 1.4], [20, 6, 1.57], [20, 8, 1.57], [-16, 10, .3], [-14, 10.6, .3], [2, 20, 0], [4, 20.1, 0], [-22, 34, 1.5], [26, 14, .6], [-30, 24, 1.57], [-30, 26, 1.6], [28, -6, 1.57], [28, -24, 1.5], [30, 40, .1], [-34, 44, 0]]) if (!skip(x, z) && !gone(x, z)) prop('concrete_road_barrier', x, z, r);
   container(-20, 44, 'x', C[1]); container(24, -14, 'x', C[4]); container(-14, 2, 'z', C[2]); container(30, 30, 'z', C[5]); container(-30, 38, 'z', C[0], 0, -1); put('chest', -30, 40, 3.14, .06); container(48, -30, 'x', C[3]); container(48, -30, 'x', C[1], 2.62); container(56, -38, 'x', C[0], 0, 1); put('crate', 54.2, -38, 1.57, .06); container(62, -26, 'z', C[4]); container(40, -22, 'x', C[5]);
-  for (const [x, z, s] of [[-18, 20, 1.8], [-17, 20.6, 1.5], [10, 22, 1.8], [32, -10, 1.8], [54, -22, 1.7], [-4, 14, 1.8], [22, 44, 1.7], [44, 14, 1.7], [-36, 20, 1.8]]) { prop('wooden_crate_01', x, z, x * 1.3, s); prop('wooden_crate_01', x + .1, z + .05, x * 1.3 + .2, s * .9, .35 * s); }
-  for (const [x, z] of [[-24, 14], [2, -12], [26, 18], [-4, 42], [32, 12], [-36, 46], [34, 48], [25.4, -47.4]]) if (!skip(x, z)) prop('street_lamp_01', x, z, x, 1.25); put('tool', 43.6, -44.6, 0); put('carton', 44, 11, .4); put('carton', -34, 47.6, 1); if (!NEW1) put('crate', 29, 20, 2.6); put('tool', -20, 41.6, 3.14); put('chest', 60, -50, .4);
+  for (const [x, z, s] of [[-18, 20, 1.8], [-17, 20.6, 1.5], [10, 22, 1.8], [32, -10, 1.8], [54, -22, 1.7], [-4, 14, 1.8], [22, 44, 1.7], [44, 14, 1.7], [-36, 20, 1.8]]) if (!gone(x, z)) { prop('wooden_crate_01', x, z, x * 1.3, s); prop('wooden_crate_01', x + .1, z + .05, x * 1.3 + .2, s * .9, .35 * s); }
+  for (const [x, z] of [[-24, 14], [2, -12], [26, 18], [-4, 42], [32, 12], [-36, 46], [34, 48], [25.4, -47.4]]) if (!skip(x, z) && !gone(x, z)) prop('street_lamp_01', x, z, x, 1.25); put('tool', 43.6, -44.6, 0); put('carton', 44, 11, .4); put('carton', -34, 47.6, 1); if (!NEW1) put('crate', 29, 20, 2.6); put('tool', -20, 41.6, 3.14); put('chest', 60, -50, .4);
   prop('metal_trash_can', 34.6, 1, 1.57); prop('trashbag', 34.8, 2.6, 1); prop('trashbag', 34.7, -9, 2); prop('industrial_pastic_container', 25, -30, .3, 1.7); prop('hand_truck', 24, -37, .3);
   // 外牆壁柱、碉堡沙包、輪胎堆、棧板：把空曠的廣場切成一段一段的掩體
   for (let x = -66; x <= 66; x += 6) if (Math.abs(x) > 6) { box(x - .3, x + .3, 0, 4.5, 54.3, 54.75, 'conc', { c: 0xb8b2a6 }); } for (let z = -52; z <= 52; z += 6) { if (z < 10 || z > 19) box(-69.75, -69.3, 0, 4.5, z - .3, z + .3, 'conc', { c: 0xb8b2a6 }); if (z < 5 || z > 17) box(69.3, 69.75, 0, 4.5, z - .3, z + .3, 'conc', { c: 0xb8b2a6 }); } box(-70, 70, 4.2, 4.34, 54.6, 55.4, 'paint', { c: 0x8c3b2a, col: 0 });
-  const N = NEW1 ? 5 : 4; bags(-1, 11, 'x', 6, N); bags(-3.2, 9, 'z', 5); bags(14, 34, 'x', 6, N); bags(-22, 18, 'z', 6, N); bags(27, 2, 'z', 6, N); bags(3, 42, 'x', 5); bags(44, 7.2, 'x', 5, N); bags(52, 7.2, 'x', 5, N); bags(-36, 30, 'z', 5); bags(-6, -15, 'x', 6, N); if (!skip(10, -16)) bags(10, -16, 'x', 5); bags(64, -14, 'z', 6, N);
-  for (const [x, z, n] of [[-12, 17, 5], [-11.2, 17.3, 3], [16, -12, 5], [23, 33, 4], [-26, 32, 5], [-26.1, 31.2, 4], [32, 6, 5], [6, 14, 4]]) tyres(x, z, n);
-  for (const [x, z, n] of [[-9, 9, 8], [18, 13, 7], [-16, 30, 9], [36, -27, 7], [-20, -2, 8], [10, 30, 6], [55, 13, 7]]) pal(x, z, n);
+  const N = NEW1 ? 5 : 4; if (!PLANT) { bags(-1, 11, 'x', 6, N); bags(-3.2, 9, 'z', 5); bags(14, 34, 'x', 6, N); } bags(-22, 18, 'z', 6, N); bags(27, 2, 'z', 6, N); bags(3, 42, 'x', 5); bags(44, 7.2, 'x', 5, N); bags(52, 7.2, 'x', 5, N); bags(-36, 30, 'z', 5); bags(-6, -15, 'x', 6, N); if (!skip(10, -16)) bags(10, -16, 'x', 5); bags(64, -14, 'z', 6, N);
+  for (const [x, z, n] of [[-12, 17, 5], [-11.2, 17.3, 3], [16, -12, 5], [23, 33, 4], [-26, 32, 5], [-26.1, 31.2, 4], [32, 6, 5], [6, 14, 4]]) if (!gone(x, z)) tyres(x, z, n);
+  for (const [x, z, n] of [[-9, 9, 8], [18, 13, 7], [-16, 30, 9], [36, -27, 7], [-20, -2, 8], [10, 30, 6], [55, 13, 7]]) if (!gone(x, z)) pal(x, z, n);
   container(6, -2, 'x', C[3]); container(-2, 30, 'z', C[4]); container(-24, 27, 'x', C[2]); container(16, 18, 'z', C[0], 0, 1); put('crate', 16, 16.2, 0, .06); if (!NEW1) container(16, 18, 'z', C[1], 2.62); container(-6, -4, 'z', C[1]); container(38, 12, 'x', C[5]);
   for (let x = -64; x <= 64; x += 8) { cyl(x, .3, -54.1, .2, .6, 'black'); cyl(x, .62, -54.1, .3, .12, 'black'); cyl(x, .05, -54.1, .36, .06, 'black'); }
   if (NEW1) deck({ box, solid, face, geo: (k) => geo[k] ||= { p: [], n: [], u: [], c: [], i: [] }, hex, bags, container, cyl, prop, stairs, rail, pal, put, lampPost });
   if (NEW1) levels({ box, solid, face, geo: (k) => geo[k] ||= { p: [], n: [], u: [], c: [], i: [] }, hex, bags, cyl, prop, stairs, rail, pal, put, lampPost, kit });
+  if (NEW1 && PLANT) plant({ box, solid, wall, hex, bags, cyl, prop, rail, pal, put, desk, lamp, kit, INDOOR });
+  if (NEW1 && PLANT) town({ box, solid, wall, bags, cyl, prop, rail, pal, put, desk, lamp, container, kit, INDOOR, CONT });
   // 接駁船棧板與停靠的大貨輪（只是背景）
   box(-8, 0, -.6, .1, -58, -55, 'wood', { col: 0 }); box(46, 58, 7, 21, -82, -66, 'metal', { c: 0xdad6cc, col: 0, d: .25 }); box(51, 54, 21, 26, -76, -72, 'metal', { c: 0xc05a2c, col: 0, d: .2 }); { const r = mul(7); for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 1 + r() * 3; k++) box(3 + i * 7, 9.3 + i * 7, 7.1 + k * 2.6, 9.7 + k * 2.6, -82.4 + j * 3.4, -79.9 + j * 3.4, 'cont', { c: C[r() * 6 | 0], col: 0, d: .22 }); }
 }

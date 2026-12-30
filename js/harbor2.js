@@ -61,7 +61,8 @@ export const GLSL = {
 export const DECK = 1.2;
 export function skip(x, z) { return NEW1 && ((x === 20 && z === 8) || (x === 26 && z === 14) || (x === 26 && z === 18) || (x === 10 && z === -16)); }
 // 高台佔的地，地上的雜物不要放進去 [x0, x1, z0, z1]
-export const PADS = [[19.8, 31.3, 8.4, 23.8], [6.6, 26.6, -19.9, -16.2], [-18.4, -4, 37.3, 43.6], [37.8, 47.6, 16.8, 36.3], [-51, -41, 17.8, 20], [-41.5, -39.6, -3, 2.6]];
+import { PLANT, PLANT_PADS } from './harbor3.js';
+export const PADS = [...(PLANT ? PLANT_PADS : []), [19.8, 31.3, 8.4, 23.8], [6.6, 26.6, -19.9, -16.2], [-18.4, -4, 37.3, 43.6], [37.8, 47.6, 16.8, 36.3], [-51, -41, 17.8, 20], [-41.5, -39.6, -3, 2.6]];
 export function deck({ box, solid, face, geo, hex, bags, container, cyl, prop, stairs, rail, pal, put, tyres, lampPost, dec }) {
   const Y = DECK, X0 = 20, X1 = 31, Z0 = 11, Z1 = 22, cc = { c: 0xb6b1a6 };
   box(X0, X1, 0, Y, Z0, Z1, 'conc', cc); box(27, X1, 0, Y, 8.6, Z0, 'conc', cc); // 平台和坡道頂端
@@ -83,7 +84,7 @@ export function deck({ box, solid, face, geo, hex, bags, container, cyl, prop, s
   // 架槍點三：平台上的貨櫃頂，看得最遠，但是背後沒有遮
   container(23.6, 20.2, 'x', CONT[1], Y);
   for (const [x, z, s] of [[26.2, 18.35, 1], [25.0, 18.35, 1.8]]) { box(x - .56, x + .56, Y, Y + .86 * (s > 1 ? 2 : 1), z - .5, z + .5, 'wood', { c: 0x9a8262 }); for (let k = 0; k < (s > 1 ? 2 : 1); k++) for (const t of [.06, .8]) box(x - .59, x + .59, Y + k * .86 + t - .05, Y + k * .86 + t + .05, z - .53, z + .53, 'wood', { c: 0x7d684c, col: 0 }); }
-  bags(20.9, 20.2, 'z', 4, 4, Y + 2.6); bags(23.4, 21.2, 'x', 5, 4, Y + 2.6);
+  if (!PLANT) bags(20.9, 20.2, 'z', 4, 4, Y + 2.6); bags(23.4, 21.2, 'x', 5, 4, Y + 2.6);
   put('crate', 29.9, 17.4, -1.57, Y); pal(29.6, 14.6, 5, Y); prop('Barrel_01', 30.2, 12.9, .4, 1, Y); prop('Barrel_01', 29.55, 12.5, 1.4, 1, Y); prop('wooden_crate_01', 26.9, 13.2, .3, 1.7, Y);
   for (const z of [12.4, 15.2, 18.6, 21]) box(X0 - .2, X0 - .02, .45, .95, z - .13, z + .13, 'black', { col: 0 }); // 防撞橡膠
   lampPost(30.4, 9.3, Y); void tyres; void cyl; void dec;
