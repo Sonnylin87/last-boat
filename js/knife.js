@@ -11,15 +11,15 @@ export const KP = {
   b: [[0, 'idle'], [.18, { p: [-.04, -.14, -.44], b: [-.95, .35, -.1], f: [-.3, .1, -1], r: 1 }], [.4, { p: [.1, -.12, -.5], b: [-.45, .85, -.3], f: [-.3, .1, -1], r: 1.2 }], [.6, { p: [.25, -.13, -.43], b: [.45, .85, -.3], f: [0, .1, -1], r: .9 }], [1, 'idle']],
   s: [[0, 'idle'], [.24, { p: [.24, -.1, -.34], b: [-.3, .4, -1], f: [-1, -.1, -.3], r: .8, e: [.5, -.3, -.2] }], [.4, { p: [.1, -.1, -.58], b: [-.2, .35, -1], f: [-1, -.1, -.3], r: .8, e: [.5, -.34, -.3] }], [.58, { p: [.11, -.11, -.55], b: [-.25, .32, -1], f: [-1, -.1, -.3], r: .8, e: [.5, -.34, -.3] }], [1, 'idle']],
 };
-// 左手：手腕、手指方向、食指→小指方向；idle 放鬆張開、go 出刀時往後收；e 兩邊手肘、m 前臂順著手的程度
-export const KL = { idle: { w: [-.16, -.18, -.42], f: [.4, .35, -1], s: [-.6, -.75, -.2] }, go: { w: [-.2, -.21, -.34], f: [.3, .35, -1], s: [-1, -.2, -.3] }, c: .1, er: [.34, -.44, 0], el: [-.3, -.44, 0], m: .6 };
+// 左手：手腕、手指方向、食指→小指方向；idle 放鬆張開、go 出刀時往後收；c 四指彎度、lc 食指三節、fan 五指張開（見 actor.js 的 fan）；e 兩邊手肘、m 前臂順著手的程度
+export const KL = { idle: { w: [-.185, -.13, -.325], f: [.65, .25, -.75], s: [-.65, -.2, -.75] }, go: { w: [-.2, -.21, -.34], f: [.3, .35, -1], s: [-1, -.2, -.3] }, c: .08, lc: [-.3, .08, .15], fan: [-.75, -.2, -.04, .05, .12, -.28, .55], er: [.34, -.44, 0], el: [-.3, -.44, 0], m: .6 };
 const qOf = (o) => { const z = V(o.b).normalize().negate(), y = V(o.f).negate(); y.addScaledVector(z, -y.dot(z)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(m.makeBasis(new THREE.Vector3().crossVectors(y, z), y, z)); };
 const get = (o, k) => { o = typeof o === 'string' ? KS[k]?.[o] || KP[o] : o; return { p: V(o.p), q: qOf(o), r: o.r, e: V(o.e || KL.er) }; }, mix = (a, b, t) => ({ p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t), r: a.r + (b.r - a.r) * t, e: a.e.clone().lerp(b.e, t) });
 // u 揮刀進度 0..1（0＝沒在揮）、kind a/b/s、sp 跑步、sw 拿出來的進度（1→0）
 export function knifePose(u, kind, sp, sw, k, an) {
   let o = get('idle', k); if (sp > .01) o = mix(o, get('run', k), sp); if (sw > .001) o = mix(o, get('draw', k), ease(sw)); let dl = 0; if (an?.w > .001 && !(u > 0)) { o = mix(o, an.o, an.w); dl = an.o.l * an.w; }
   if (u > 0) { const l = KS[k]?.[kind] || KP[kind]; let i = 1; while (i < l.length - 1 && u > l[i][0]) i++; const [t0, a] = l[i - 1], [t1, b] = l[i], t = (u - t0) / (t1 - t0); o = mix(a === 'idle' ? o : get(a), b === 'idle' ? o : get(b), i === 1 || i === l.length - 1 ? ease(t) : t); }
-  const go = u > 0 ? Math.sin(Math.min(1, u * 1.15) * Math.PI) : 0, L = (n) => V(KL.idle[n]).lerp(V(KL.go[n]), go); o.l = { w: L('w'), f: L('f'), s: L('s'), c: KL.c, er: o.e, el: V(KL.el), m: KL.m }; o.l.w.y -= sw * .25 + sp * .02 + dl * .28 + (k === 'claw' ? go * .24 : 0); return o;
+  const go = u > 0 ? Math.sin(Math.min(1, u * 1.15) * Math.PI) : 0, L = (n) => V(KL.idle[n]).lerp(V(KL.go[n]), go); o.l = { w: L('w'), f: L('f'), s: L('s'), c: KL.c, lc: KL.lc, fan: KL.fan, er: o.e, el: V(KL.el), m: KL.m }; o.l.w.y -= sw * .25 + sp * .02 + dl * .28 + (k === 'claw' ? go * .24 : 0); return o;
 }
 
 // 爪刀反手拿（食指扣環、刀從小指那邊出去），所以有自己的一套架式
