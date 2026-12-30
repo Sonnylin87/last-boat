@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gait, legs } from './gait.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { shade, studio } from './map.js';
+import { shade, studio } from './map.js'; import { wrapGrip } from './hands.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), a = V(), b = V(), c = V(), d = V(), e = V(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 const damp = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-k * dt));
 const rbs = new Map(), rb = (...a) => { const k = a.join(); if (!rbs.has(k)) rbs.set(k, new RoundedBoxGeometry(a[0], a[1], a[2], 3, a[3])); return rbs.get(k); }; // 裝備方塊共用
@@ -36,7 +36,7 @@ export class Rig {
   }
   // 第一人稱：手腕的扭轉改由整段前臂一起轉，袖口才不會被擰破（hr＝手腕原本的角度）
   twist(l, h, r) { const d1 = h.quaternion.clone().multiply(r.clone().invert()), a = h.position.clone().normalize(), t = new THREE.Quaternion(0, 0, 0, d1.w); const k = d1.x * a.x + d1.y * a.y + d1.z * a.z; t.set(a.x * k, a.y * k, a.z * k, d1.w); if (t.lengthSq() < 1e-6) return; t.normalize(); if (t.w < 0) t.set(-t.x, -t.y, -t.z, -t.w); this.tw = 2 * Math.acos(Math.min(1, t.w)); l.quaternion.multiply(t); h.quaternion.premultiply(t.invert()); l.updateMatrixWorld(true); }
-  curl(s, k, idx = k) { const h = this.b['hand_' + s], qh = h.getWorldQuaternion(Q()), f = this['f' + s].clone().applyQuaternion(qh), sd = this['s' + s].clone().applyQuaternion(qh), palm = V().crossVectors(f, sd).multiplyScalar(s === 'r' ? 1 : -1), ax = V().crossVectors(f, palm); for (const n of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) spin(this.b[`${n}_${j}_${s}`], q3.setFromAxisAngle(ax, (n === 'index' ? idx : k) * (j === '01' ? .75 : 1))); spin(this.b['thumb_02_' + s], q3.setFromAxisAngle(f, s === 'r' ? .3 : -.3)); }
+  curl(s, k, idx = k) { const h = this.b['hand_' + s], qh = h.getWorldQuaternion(Q()), f = this['f' + s].clone().applyQuaternion(qh), sd = this['s' + s].clone().applyQuaternion(qh), palm = V().crossVectors(f, sd).multiplyScalar(s === 'r' ? 1 : -1), ax = V().crossVectors(f, palm); for (const n of ['index', 'middle', 'ring', 'pinky']) for (const j of ['01', '02', '03']) spin(this.b[`${n}_${j}_${s}`], q3.setFromAxisAngle(ax, n === 'index' && idx.length ? idx[j - 1] : (n === 'index' ? idx : k) * (j === '01' ? .75 : 1))); spin(this.b['thumb_02_' + s], q3.setFromAxisAngle(f, s === 'r' ? .3 : -.3)); }
   // 左手：從托著護木（k＝0）到整隻手握成拳（k＝1，握把、彈匣、手榴彈）；c 是握住的中心點、q 是物體的方向、r 是物體的粗細
   left(lo, k, P, R, fingers, r = .016) {
     // k＝0：手掌從左邊夾住護木，手背朝外、手指從下面繞到右邊、拇指壓在上緣往前
@@ -47,7 +47,7 @@ export class Rig {
   grip(lo = null, fingers, fist = 0, r) {
     const g = this.gun, G = g.o, s = g.s, qg = G.getWorldQuaternion(Q()), P = (x, y, z) => G.localToWorld(V().set(x, y, z)), R = (x, y, z) => V().set(x, y, z).applyQuaternion(qg);
     if (s.knife) { // 拳握：刀柄橫過掌心，食指靠護手、小指靠刀尾，拇指壓在旁邊
-      const h = s.hold; const kl = this.kl; this.arm('r', P(...h.w), R(...h.f), R(0, 0, 1), kl ? kl.pr : R(...h.p)); this.curl('r', kl?.cr ?? h.c, kl?.ci ?? h.c); for (const [n, x, y, z] of h.t) aim(this.b[n + '_r'], this.b[n === 'thumb_01' ? 'thumb_02_r' : 'thumb_03_r'].getWorldPosition(V()), P(x, y, z)); spin(this.b.thumb_03_r, q3.setFromAxisAngle(R(0, 0, 1), h.b));
+      const h = s.hold; const kl = this.kl; this.arm('r', P(...h.w), R(...h.f), R(0, 0, 1), kl ? kl.pr : R(...h.p)); const wr = this.hs && kl && G.userData.rev; if (wr) wrapGrip(this, G, spin, Rig.WG); else this.curl('r', kl?.cr ?? h.c, kl?.ci ?? h.c); for (const [n, x, y, z] of wr ? Rig.WG.t : h.t) aim(this.b[n + '_r'], this.b[n === 'thumb_01' ? 'thumb_02_r' : 'thumb_03_r'].getWorldPosition(V()), P(x, y, z)); spin(this.b.thumb_03_r, q3.setFromAxisAngle(R(0, 0, 1), h.b));
       if (lo) this.left(lo, fist, P, R, fingers, r); else if (kl) { this.arm('l', kl.w, kl.f, kl.s, kl.pl); if (fingers) this.curl('l', kl.c, kl.c * .7); } return;
     }
     this.arm('r', P(.03, -.045, .085), R(-.12, .12, -1), R(0, -1, -.12), R(.8, -1, .3)); if (fingers) this.curl('r', 1.05, .5);
@@ -83,4 +83,6 @@ export class Rig {
 }
 // 左手夾護木：f 手指方向、p 掌心方向、d 掌心到中心的距離、l 手腕到中心、y 護木中心比握點高多少、c 手指彎多少、e 手肘偏向、t 拇指兩節指向
 Rig.LG = { f: [.25, .1, -.96], p: [.75, .66, 0], d: .034, l: .085, y: 0, c: .9, e: [-.7, -1, .2], t: [[-.035, .03, -.02], [-.03, .045, -.06]] };
+// 真人手握刀：刀柄截面（公分的半徑比例）、手指停下的距離 k、拇指指向
+Rig.WG = { id: 'rev', rx: .009, ry: .0125, k: 1.85, t: [['thumb_01', -.012, .03, -.004], ['thumb_02', -.02, .004, .01]] };
 export { UP };
