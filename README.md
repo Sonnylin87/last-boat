@@ -17,5 +17,11 @@
 ## 使用的素材
 
 - [three.js](https://threejs.org/)、[PeerJS](https://peerjs.com/)：MIT 授權，授權文字在 `vendor/`
-- 人物、動作、材質以 MakeHuman、Mesh2Motion、Poly Haven 的 CC0 素材為底
+- 四位主角以 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) 為底：MIT 授權，授權文字在 `vendor/LICENSE-rocketbox.md`
+- 主角的部分零件採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，已改色、減面和調整形狀：
+  - [Military Character Kit 1.1](https://sketchfab.com/3d-models/military-character-kit-11-cc0-bf37b98b99534ed2b5eb4507f0564e1d)，britdawgmasterfunk（裝備、頭盔）
+  - [TNV/DTNVS](https://sketchfab.com/3d-models/tnvdtnvs-10c5c86971ff443caba9a7e2fe33abd1)，AntijnvanderGun（夜視鏡）
+  - [Ponytail Hair for Character](https://sketchfab.com/3d-models/ponytail-hair-for-character-8ddc5c1c6cda49bc80c9f3a675b0a6c4)，Marc Sawyer（頭髮）
+  - [Earmuffs With Radio](https://sketchfab.com/3d-models/earmuffs-with-radio-9e308582b90746d986ec3999ab42a6d5)，Lassi Kaukonen（耳機）
+- 其他人物、動作、材質以 MakeHuman、Mesh2Motion、Poly Haven 的 CC0 素材為底
 - 槍、地圖、圖示、音效是程式產生；公司、人物、地名皆為虛構
