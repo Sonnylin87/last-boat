@@ -10,7 +10,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b)
 const water = () => M.cur.env.water?.y ?? -99, TL = .6; // 跳起來到抓住要幾秒
 // 每種載具可以跳上去的位置：f 腳、h 手（車身座標，z 會乘上哪一側）、p 姿勢（hang 掛在外面、sit 蹲在船上）、one 只有右側
 const lorry = [{ f: [2.02, .56, 1.36], h: [2.1, 1.98, 1.2], p: 'hang' }, { f: [2.75, 1.06, 1.4], h: [3.0, 2.3, 1.22], p: 'hang' }];
-const SPOT = {
+export const SPOT = {
   sedan: [{ f: [-.35, .34, 1.1], h: [-.2, 1.43, .62], p: 'hang' }, { f: [.55, .34, 1.1], h: [.4, 1.43, .62], p: 'hang' }], taxi: [{ f: [-.35, .36, 1.1], h: [-.2, 1.62, .66], p: 'hang' }, { f: [.55, .36, 1.1], h: [.4, 1.62, .66], p: 'hang' }], suv: [{ f: [-.35, .42, 1.1], h: [-.2, 1.7, .7], p: 'hang' }, { f: [.55, .42, 1.1], h: [.4, 1.7, .7], p: 'hang' }],
   van: [{ f: [1.1, .42, 1.12], h: [1.18, 1.86, .9], p: 'hang' }, { f: [-1.6, .5, 1.22], h: [-1.5, 1.85, 1.0], p: 'hang' }], truck: lorry, logger: lorry, army: lorry, plow: lorry,
   bus: [{ f: [-.6, .42, 1.5], h: [-.45, 1.95, 1.3], p: 'hang', one: 1 }, { f: [3.95, .42, 1.5], h: [4.1, 1.95, 1.3], p: 'hang', one: 1 }, { f: [-1.15, .42, 1.5], h: [-1.0, 1.95, 1.3], p: 'hang', one: 1 }],
@@ -36,11 +36,11 @@ const inCar = (v, q, x, z, m) => { const dx = x - q.x, dz = z - q.z, c = Math.co
 const arc = (a, b, u, o = V()) => { o.copy(a).lerp(b, u); if (u < 1) o.y = a.y + (b.y - a.y) * sm(u) + Math.sin(u * PI) * (.42 + clamp(b.y - a.y, 0, 2) * .12 + flat(a, b) * .05); return o; };
 export class Escape {
   // v 載具、names 一起逃的人（第一個是自己）、at 站的位置、C 遊戲給的工具
-  constructor(v, names, at, C, tun) {
-    Object.assign(this, { v, C, tun, t: 0, R: [], foes: [], shk: 0, tj: 2.25, cut: 0 }); this.y = at.y; if (tun) this.planTunnel(tun); else this.plan(at, names.length); this.end = this.tj + TL + .4;
+  constructor(v, names, at, C, tun, act) {
+    Object.assign(this, { v, C, tun, t: 0, R: [], foes: [], shk: 0, tj: 2.25, cut: 0 }); this.y = at.y; if (act) this.prep(at, names.length); else if (tun) this.planTunnel(tun); else this.plan(at, names.length); this.end = this.tj + TL + .4;
     try { names.slice(0, this.R.length).forEach((n, i) => { const src = C.chars[n]; if (!src) { this.R[i].off = 1; return; } const r = this.R[i].rig = new Rig(src); r.o.position.copy(this.R[i].S); r.o.rotation.y = this.R[i].yaw; r.o.visible = false; C.scene.add(r.o); }); this.R = this.R.filter((r) => r.rig);
       const kinds = { harbor: ['guard', 'scav'], airport: ['guard', 'rival'], valley: ['rival', 'guard'], resort: ['guard', 'rival'], snow: ['rival', 'guard'] }[M.cur.id] || ['rival', 'scav']; this.K.forEach((k, i) => { const type = kinds[i % 2], sk = FOE[type].sk, f = new Foe(C.G, type, { zone: 0, stay: 1 }, C.chars[sk[i % sk.length]], [k.x, k.y, k.z], { net: 1, id: -9 - i, gid: ['k4', 'bee', 'k4'][i % 3] }); f.yaw = Math.atan2(this.R[0].J.x - k.x, this.R[0].J.z - k.z); f.rig.o.rotation.y = f.yaw; f.go_ = 1; f.nx = .15 + i * .32; f.nb = 0; this.foes.push(f); }); } catch (e) { this.remove(); throw e; }
-    v.go = this.go; v.tt = this.t = this.t0; this.look = this.R[0].S.clone().setY(this.R[0].S.y + 1.1); this.fov = 50;
+    if (act) return; v.go = this.go; v.tt = this.t = this.t0; this.look = this.R[0].S.clone().setY(this.R[0].S.y + 1.1); this.fov = 50;
   }
   posesAt(ts) { const v = this.v, k = [v.yf, v.yb, v.sy, v.t]; v.go = this.go; const r = ts.map((t) => { v.tt = t; v.place(1.5, 0); return { t, x: v.o.position.x, z: v.o.position.z, y: v.o.position.y, a: v.a, m: v.o.matrixWorld.clone() }; }); v.tt = 0; [v.yf, v.yb, v.sy, v.t] = k; v.place(1.5, 0); return r; }
   plan(at, n) {
