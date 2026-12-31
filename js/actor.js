@@ -11,6 +11,7 @@ const mats = new Map(); const cm = (m, plain) => { const key = m.uuid + (plain ?
 export function spin(bn, q) { bn.parent.getWorldQuaternion(q1); q2.copy(q1).invert().multiply(q).multiply(q1); bn.quaternion.premultiply(q2).normalize(); bn.updateMatrixWorld(true); } // 以世界座標旋轉一根骨頭
 export const aim = (bn, from, to) => { bn.getWorldPosition(c); a.copy(from).sub(c).normalize(); b.copy(to).sub(c).normalize(); spin(bn, q3.setFromUnitVectors(a, b)); };
 const PRONE = { head: .13, spine_03: .17, pelvis: .13, thigh_l: .11, thigh_r: .11, calf_l: .08, calf_r: .08, foot_l: .07, foot_r: .07 }; // 趴著時各骨頭離地至少多高（公尺）
+const SUPINE = [['upperarm', 'lowerarm', .075], ['lowerarm', 'hand', .055], ['calf', 'foot', .1]], TIPS = ['thumb_03', 'index_03', 'middle_03', 'ring_03', 'pinky_03', 'index_01', 'pinky_01']; // 仰躺時：轉哪根骨頭、讓哪個關節離地至少多高
 export class Rig {
   constructor(src, plain) {
     this.o = clone(src.scene); this.o.traverse((m) => { if (m.isMesh) { m.material = cm(m.material, plain); m.frustumCulled = false; m.castShadow = !plain; m.receiveShadow = !plain; } }); let sk = null; this.o.traverse((m) => { if (!m.isSkinnedMesh) return; if (sk && sk.bones.length === m.skeleton.bones.length && sk.bones.every((q, i) => q === m.skeleton.bones[i] && sk.boneInverses[i].equals(m.skeleton.boneInverses[i]))) m.bind(sk, m.bindMatrix); else sk ||= m.skeleton; }); // 全身共用一組骨架
@@ -77,7 +78,10 @@ export class Rig {
     if (this.dead >= 1) return; this.dead = Math.min(1, this.dead + dt * 1.55); const t = this.dead, k = t < .75 ? (t / .75) ** 2.2 : 1 - Math.sin((t - .75) / .25 * Math.PI) * .035, r = this.dir > 0 ? 1.5 : -1.52; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.slerp(q, Math.min(1, t * 1.6)); this.o.rotation.set(0, this.y0, 0); this.o.updateMatrixWorld(true);
     const x = V().set(Math.cos(this.y0), 0, -Math.sin(this.y0)), z = V().set(Math.sin(this.y0), 0, Math.cos(this.y0)); for (const n in this.pose) this.bend(n, x, this.pose[n] * k); for (const [s, u] of [['l', 1], ['r', -1]]) this.bend('upperarm_' + s, z, u * .5 * k); this.o.rotateX(r * k); this.o.position.y = this.fy + .1 * k; this.o.updateMatrixWorld(true);
     if (this.dir > 0) { let up = -9; for (const n in PRONE) up = Math.max(up, this.fy + PRONE[n] - this.pos(n, x).y); this.o.position.y += up * k; this.o.updateMatrixWorld(true); } // 依身體厚度墊到剛好貼地
+    else for (const s of 'lr') { for (const [n, m, h] of SUPINE) this.lift(n + '_' + s, m + '_' + s, h * k); for (let i = 0; i < 3; i++) { let m = null, y = 9; for (const n of TIPS) { const q = this.pos(n + '_' + s, x).y; if (q < y) y = q, m = n; } this.lift('hand_' + s, m + '_' + s, .025 * k); } } // 仰躺：手臂、手掌、小腿攤在地面上
   }
+  // 關節 m 低於離地 h 時，把骨頭 n 往上轉到剛好碰地（水平方向不變）
+  lift(n, m, h) { const S = this.pos(n, V()), T = this.pos(m, V()), y = this.fy + h; if (T.y >= y) return; const D = T.clone().sub(S), L = D.length(), dy = Math.min(L * .95, y - S.y), f = Math.hypot(D.x, D.z), g = Math.sqrt(Math.max(0, L * L - dy * dy)) / Math.max(f, 1e-4); aim(this.b[n], T, V().set(S.x + D.x * g, S.y + dy, S.z + D.z * g)); }
   // 被背著：面朝下橫掛在背的人肩上；放下時直接躺平
   drape(p, yaw) {
     const o = this.o; if (!this.dr) { if (!this.rest) this.die(-1); this.dr = 1; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.copy(q); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true); const x = V().set(1, 0, 0); for (const [n, a] of [['spine_01', .4], ['spine_03', .35], ['neck_01', .3], ['thigh_l', -.75], ['thigh_r', -.6], ['calf_l', .35], ['calf_r', .5], ['upperarm_l', -1.1], ['upperarm_r', -1.3]]) this.bend(n, x, a); }
