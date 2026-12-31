@@ -23,5 +23,6 @@
   - [TNV/DTNVS](https://sketchfab.com/3d-models/tnvdtnvs-10c5c86971ff443caba9a7e2fe33abd1)，AntijnvanderGun（夜視鏡）
   - [Ponytail Hair for Character](https://sketchfab.com/3d-models/ponytail-hair-for-character-8ddc5c1c6cda49bc80c9f3a675b0a6c4)，Marc Sawyer（頭髮）
   - [Earmuffs With Radio](https://sketchfab.com/3d-models/earmuffs-with-radio-9e308582b90746d986ec3999ab42a6d5)，Lassi Kaukonen（耳機）
+- 師大路地圖的道路和建築輪廓：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者，ODbL 授權；店名皆為虛構
 - 其他人物、動作、材質以 MakeHuman、Mesh2Motion、Poly Haven 的 CC0 素材為底
 - 槍、地圖、圖示、音效是程式產生；公司、人物、地名皆為虛構

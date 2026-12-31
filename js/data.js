@@ -1,7 +1,7 @@
 // 物品、武器、掉落表、商店、任務的數值都在這裡，要調平衡改這個檔就好
 // 每局天氣：p 機率、sun 日照、sky 天空變灰的程度、fog 霧的濃度（0＝照地圖原本）、see 敵人看得多遠
 export const WX = { clear: { n: '晴天', p: 4, sun: 1, sky: 0, fog: 0, see: 1 }, cloud: { n: '陰天', p: 2, sun: .36, sky: .72, fog: .006, see: 1 }, rain: { n: '下雨', p: 2, sun: .24, sky: .86, fog: .0095, see: .85, rain: 1 }, fog: { n: '濃霧', p: 1.5, sun: .3, sky: .8, fog: .026, see: .6 } };
-export const MAPIDS = ['harbor', 'airport', 'valley', 'oldtown', 'resort', 'snow'];
+export const MAPIDS = ['harbor', 'airport', 'valley', 'oldtown', 'resort', 'snow', 'shida'];
 export const RC = ['#9aa3a8', '#5fae6b', '#4c8fd6', '#9a6be0', '#e0a43a', '#e0483f'], RN = ['普通', '常見', '精良', '稀有', '史詩', '傳說'];
 // w,h＝佔幾格；v＝賣價；r＝稀有度。圖示在 assets/icons
 export const ITEMS = {
