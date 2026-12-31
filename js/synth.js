@@ -2,37 +2,41 @@
 const TAU = Math.PI * 2, rnd = Math.random, nz = () => rnd() * 2 - 1;
 const lp = () => { let y = 0; return (x, k) => y += (x - y) * k; }, kf = (f, r) => 1 - Math.exp(-TAU * Math.min(f, r * .45) / r);
 // T 爆震波毫秒、b 低頻力道、n 火藥氣體音量、f 亮度起點、d 主體衰減秒、crack 音爆、tail 尾音秒、tv 尾音量、ref 建築反射 [秒, 量]
+// lv 把整體音量調回跟舊版一樣（低頻多了會變大聲）
+// 2026-12-31 使用者說不夠真實：中頻和槍機聲原本是純音（像電子聲），改成雜訊敲出來的共振；低頻往下掉得更深更久、尾音多幾層回音。4 kHz 以上和總音量沒有比舊版多
 // mid 槍身和胸口的中頻 [頻率, 量, 衰減]、clk 槍機撞擊的金屬聲 [頻率, 量]：2026-12-27 使用者要 CS:GO 的感覺，主體短而扎實、尾音收乾淨
 export const BLAST = {
-  pistol: { T: 2.6, b: .95, n: .85, f: 3300, d: .034, crack: .14, tail: .55, tv: .06, ref: [[.045, .1]], drive: 1.8, mid: [430, .5, .016], clk: [1750, .16] },
-  smg: { T: 2.2, b: .7, n: .8, f: 3500, d: .026, crack: .1, tail: .4, tv: .045, ref: [[.04, .08]], drive: 1.6, mid: [520, .42, .013], clk: [1700, .13] },
-  rifle: { T: 4, b: 1.2, n: 1, f: 4700, d: .046, crack: .26, tail: 1, tv: .09, ref: [[.06, .15], [.17, .08]], drive: 2.3, mid: [285, .7, .026], clk: [1380, .2] },
-  shotgun: { T: 7.5, b: 1.7, n: 1.1, f: 1800, d: .09, crack: 0, tail: 1.3, tv: .13, ref: [[.07, .18], [.21, .1]], drive: 2.6, mid: [170, .7, .045], clk: [900, .08] },
-  mp: { T: 2, b: .6, n: .85, f: 3700, d: .022, crack: .1, tail: .36, tv: .04, ref: [[.035, .08]], drive: 1.6, mid: [610, .4, .011], clk: [1900, .13] },
-  bullpup: { T: 3.4, b: 1, n: .98, f: 5200, d: .038, crack: .28, tail: .85, tv: .08, ref: [[.055, .13], [.15, .07]], drive: 2.1, mid: [380, .6, .02], clk: [1850, .17] },
-  battle: { T: 5, b: 1.45, n: 1, f: 3300, d: .062, crack: .28, tail: 1.3, tv: .12, ref: [[.075, .17], [.2, .11]], drive: 2.5, mid: [230, .75, .034], clk: [1180, .19] },
-  lmg: { T: 4.4, b: 1.3, n: .95, f: 3200, d: .052, crack: .22, tail: 1.2, tv: .11, ref: [[.07, .15], [.19, .09]], drive: 2.3, mid: [250, .7, .03], clk: [1020, .24] },
-  auto12: { T: 6.5, b: 1.5, n: 1.05, f: 2100, d: .072, crack: 0, tail: 1.1, tv: .12, ref: [[.06, .16], [.18, .09]], drive: 2.4, mid: [190, .7, .038], clk: [980, .15] },
-  dmr: { T: 5, b: 1.35, n: 1.05, f: 4500, d: .058, crack: .32, tail: 1.6, tv: .13, ref: [[.09, .18], [.24, .12]], drive: 2.5, mid: [255, .7, .034], clk: [1280, .16] },
+  pistol: { lv: 0.64, T: 2.6, b: .95, n: .85, f: 3300, d: .034, crack: .14, tail: .55, tv: .06, ref: [[.045, .1]], drive: 1.8, mid: [430, .5, .016], clk: [1750, .16] },
+  smg: { lv: 0.63, T: 2.2, b: .7, n: .8, f: 3500, d: .026, crack: .1, tail: .4, tv: .045, ref: [[.04, .08]], drive: 1.6, mid: [520, .42, .013], clk: [1700, .13] },
+  rifle: { lv: 0.6, T: 4, b: 1.2, n: 1, f: 4700, d: .046, crack: .26, tail: 1, tv: .09, ref: [[.06, .15], [.17, .08]], drive: 2.3, mid: [285, .7, .026], clk: [1380, .2] },
+  shotgun: { lv: .8, T: 7.5, b: 1.7, n: 1.1, f: 1800, d: .09, crack: 0, tail: 1.3, tv: .13, ref: [[.07, .18], [.21, .1]], drive: 2.6, mid: [170, .7, .045], clk: [900, .08] },
+  mp: { lv: 0.64, T: 2, b: .6, n: .85, f: 3700, d: .022, crack: .1, tail: .36, tv: .04, ref: [[.035, .08]], drive: 1.6, mid: [610, .4, .011], clk: [1900, .13] },
+  bullpup: { lv: 0.6, T: 3.4, b: 1, n: .98, f: 5200, d: .038, crack: .28, tail: .85, tv: .08, ref: [[.055, .13], [.15, .07]], drive: 2.1, mid: [380, .6, .02], clk: [1850, .17] },
+  battle: { lv: 0.68, T: 5, b: 1.45, n: 1, f: 3300, d: .062, crack: .28, tail: 1.3, tv: .12, ref: [[.075, .17], [.2, .11]], drive: 2.5, mid: [230, .75, .034], clk: [1180, .19] },
+  lmg: { lv: 0.63, T: 4.4, b: 1.3, n: .95, f: 3200, d: .052, crack: .22, tail: 1.2, tv: .11, ref: [[.07, .15], [.19, .09]], drive: 2.3, mid: [250, .7, .03], clk: [1020, .24] },
+  auto12: { lv: 0.76, T: 6.5, b: 1.5, n: 1.05, f: 2100, d: .072, crack: 0, tail: 1.1, tv: .12, ref: [[.06, .16], [.18, .09]], drive: 2.4, mid: [190, .7, .038], clk: [980, .15] },
+  dmr: { lv: 0.6, T: 5, b: 1.35, n: 1.05, f: 4500, d: .058, crack: .32, tail: 1.6, tv: .13, ref: [[.09, .18], [.24, .12]], drive: 2.5, mid: [255, .7, .034], clk: [1280, .16] },
   boom: { T: 15, b: 2.2, n: 1.25, f: 1300, d: .2, crack: .1, tail: 3, tv: .28, ref: [[.11, .26], [.34, .18], [.7, .1]], drive: 2.7, mid: [92, .8, .11] },
-  far: { T: 10, b: 1.1, n: .55, f: 640, d: .12, crack: 0, tail: 2.4, tv: .36, ref: [[.16, .3], [.38, .22], [.8, .12]], drive: 1.3, mid: [150, .5, .05] },
+  far: { lv: 0.9, T: 10, b: 1.1, n: .55, f: 640, d: .12, crack: 0, tail: 2.4, tv: .36, ref: [[.16, .3], [.38, .22], [.8, .12]], drive: 1.3, mid: [150, .5, .05] },
   sniper: { T: 8.5, b: 1.9, n: 1.15, f: 3000, d: .11, crack: .38, tail: 3.2, tv: .22, ref: [[.13, .26], [.31, .2], [.62, .12]], drive: 2.9, mid: [140, .85, .06], clk: [1100, .08] },
 };
+// 共振：雜訊敲進去，f 附近響一下
+const res = (r, f, Q) => { const k = Math.exp(-Math.PI * f / Q / r), c = 2 * k * Math.cos(TAU * f / r), g = (1 - k) * 2; let a = 0, b = 0; return (x) => { const y = x * g * Math.sqrt(Q) * 2 + c * a - k * k * b; b = a; a = y; return y; }; };
 export function blast(c, g) {
-  const r = c.sampleRate, L = Math.ceil(r * (g.tail + .25)), B = c.createBuffer(1, L, r), o = B.getChannelData(0), T = g.T / 1000 * (.94 + rnd() * .12), a = lp(), a2 = lp(), b = lp(), t1 = lp(), t2 = lp(), e = lp(), v = .93 + rnd() * .14; const lo = lp(), kl = kf(420, r); let fl = 1, ph = 0, pk = 0; const CK = g.clk ? [1, 1.52, 2.27, 3.13].map((m, i) => [g.clk[0] * m * (.98 + rnd() * .04), g.clk[1] / (1 + i * .5), .02 / (1 + i * .4)]) : [];
+  const r = c.sampleRate, L = Math.ceil(r * (g.tail + .25)), B = c.createBuffer(1, L, r), o = B.getChannelData(0), T = g.T / 1000 * (.94 + rnd() * .12), a = lp(), a2 = lp(), b = lp(), t1 = lp(), t2 = lp(), e = lp(), v = .93 + rnd() * .14; const lo = lp(), kl = kf(420, r), th = lp(), th2 = lp(), R1 = g.mid && res(r, g.mid[0] * v, 3.2), R2 = g.mid && res(r, g.mid[0] * 1.63 * v, 4), sd = g.sub || .05 + g.T * .011; let fl = 1, ph = 0, pk = 0; const CK = g.clk ? [1, 1.52, 2.27, 3.13].map((m, i) => [g.clk[0] * m * (.98 + rnd() * .04), g.clk[1] / (1 + i * .5), .02 / (1 + i * .4)]) : [];
   for (let i = 0; i < L; i++) {
     const t = i / r, w = nz(); let s = 0;
     if (t < T * 6) s += g.b * .62 * (1 - t / T) * Math.exp(-t / T * 1.1) * Math.min(1, t / .0011); // 爆震波：一下推、一下吸
-    ph += TAU * (46 + 120 * Math.exp(-t / .028)) * v / r; s += g.b * .3 * Math.sin(ph) * Math.exp(-t / (g.d * 1.5)) * Math.min(1, t / .004); // 胸口感覺到的低頻
-    const env = (.72 * Math.exp(-t / (g.d * .33)) + .28 * Math.exp(-t / g.d)) * Math.min(1, t / .0016), k = kf(g.f * v * (.1 + .9 * Math.exp(-t / (g.d * .8))) + 180, r); const wb = a2(a(w, k), k); s += g.n * (2.5 * wb + 1.7 * (wb - lo(wb, kl))) * env;
-    if (g.crack && t < .03) s += g.crack * b(w, kf(6500, r)) * Math.exp(-t / .0045) * Math.min(1, t / .0008);
-    if (g.mid) s += g.mid[1] * (Math.sin(TAU * g.mid[0] * v * t * (1 - t * 2)) + .45 * Math.sin(TAU * g.mid[0] * 1.63 * v * t)) * Math.exp(-t / g.mid[2]) * Math.min(1, t / .0012);
-    s = Math.tanh(s * g.drive) / Math.tanh(g.drive); if (t > .008 && t < .15) for (const [q, a, k] of CK) s += Math.sin(TAU * q * (t - .008)) * a * Math.exp(-(t - .008) / k); // 槍機往後撞
-    if (i % 900 === 0) fl = .8 + rnd() * .4; const td = t - .02, tk = kf(1500 * Math.exp(-t / (g.tail * .3)) + 170, r); if (td > 0) s += g.tv * 3.2 * t2(t1(w, tk), tk) * e(fl, .002) * Math.min(1, td / .03) * Math.exp(-td / (g.tail * .24)); // 滾動的尾音
+    ph += TAU * (38 + 105 * Math.exp(-t / .024)) * v / r; s += g.b * .4 * Math.sin(ph) * Math.exp(-t / sd) * Math.min(1, t / .003); s += g.b * 1.1 * th2(th(w, kf(190, r)), kf(190, r)) * Math.exp(-t / (sd * .9)) * Math.min(1, t / .004); // 胸口感覺到的低頻
+    const env = (.72 * Math.exp(-t / (g.d * .33)) + .28 * Math.exp(-t / g.d)) * Math.min(1, t / .0016), k = kf(g.f * v * (.1 + .9 * Math.exp(-t / (g.d * .8))) + 180, r); const wb = a2(a(w, k), k); s += g.n * (1.9 * wb + 4.6 * (wb - lo(wb, kl))) * env;
+    if (g.crack && t < .03) s += g.crack * 1.9 * b(w, kf(4600, r)) * Math.exp(-t / .0045) * Math.min(1, t / .0008);
+    if (g.mid) { const q = w * Math.exp(-t / (g.mid[2] * .8)) * Math.min(1, t / .0008); s += g.mid[1] * .7 * (R1(q) + .9 * R2(q)) + g.mid[1] * .22 * Math.sin(TAU * g.mid[0] * v * t) * Math.exp(-t / (g.mid[2] * .5)); }
+    s = Math.tanh(s * g.drive) / Math.tanh(g.drive); if (t > .008 && t < .15) for (const [q, a, k] of CK) s += Math.sin(TAU * q * (t - .008)) * a * (.35 + .5 * w) * Math.exp(-(t - .008) / k); // 槍機往後撞
+    if (i % 900 === 0) fl = .8 + rnd() * .4; const td = t - .02, tk = kf(1500 * Math.exp(-t / (g.tail * .3)) + 170, r); if (td > 0) s += g.tv * 4.6 * t2(t1(w, tk), tk) * e(fl, .002) * Math.min(1, td / .03) * Math.exp(-td / (g.tail * .24)); // 滾動的尾音
     o[i] = s;
   }
   for (const [d, q] of g.ref) { const n = Math.round(d * r * (.95 + rnd() * .1)), f = lp(), f2 = lp(), k = kf(1300, r); for (let i = L - 1; i >= n; i--) void 0; const src = o.slice(0, L - n); for (let i = 0; i < src.length; i++) o[i + n] += f2(f(src[i], k), k) * q * 2; }
-  for (let i = 0; i < L; i++) { if (i > L - 2000) o[i] *= (L - i) / 2000; pk = Math.max(pk, Math.abs(o[i])); } for (let i = 0; i < L; i++) o[i] *= .95 / pk; return B;
+  for (let i = 0; i < L; i++) { if (i > L - 2000) o[i] *= (L - i) / 2000; pk = Math.max(pk, Math.abs(o[i])); } for (let i = 0; i < L; i++) o[i] *= .95 * (g.lv || 1) / pk; return B;
 }
 export function metal(c, soft = 0) { // 機件：幾個不和諧的共振加上碰撞瞬間
   const r = c.sampleRate, L = Math.ceil(r * .14), B = c.createBuffer(1, L, r), o = B.getChannelData(0), M = [1, 1.47, 2.09, 2.56, 3.71, 4.9].map((m, i) => [1050 * m * (.96 + rnd() * .08), .5 / (1 + i * .55), .02 / (1 + i * .35) * (1 + rnd() * .5), rnd() * 6]), f = lp(); let pk = 0;

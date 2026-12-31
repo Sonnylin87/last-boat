@@ -1,4 +1,5 @@
 // 新地圖：東礁機場、霧嶺水壩。平地用路面方塊鋪，野外用高度函式長出山坡
+import { airport2 } from './airport2.js';
 import * as THREE from 'three'; import { parts } from './maps2.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mixn = (a, b, t) => a + (b - a) * t;
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return mixn(mixn(h2(i, j), h2(i + 1, j), u), mixn(h2(i, j + 1), h2(i + 1, j + 1), u), v); }, fb = (x, y) => vn(x, y) * .55 + vn(x * 2.1 + 5, y * 2.1) * .28 + vn(x * 4.3 + 11, y * 4.3) * .17;
@@ -120,7 +121,7 @@ const airport = {
     { const y = T(-96, 40); plane(-98, 41, 1.15, .72, 0x8a9a5a, y - .6, { low: 1 }); put('chest', -92, 47.4, .5, T(-92, 47.4)); put('crate', -103, 34.6, 2, T(-103, 34.6)); put('med', -89, 37, 1, T(-89, 37) + .1); crates([[-84, 44], [-106, 46], [-90, 32, 1.5]]); }
     for (const [x, z] of [[-70, -8], [-112, 20], [-74, 40], [-104, -20]]) { at(T(x, z), () => { bags(x, z, 'x', 6); }); put('carton', x + 1, z + 1.4, .4, T(x + 1, z + 1.4)); } fence('z', -47, 8, 46); fence('x', 60, -120, -48); fence('x', -106 + 1, -124, -60); at(T(-124, 34), () => { box(-129, -126, -1, 3, 30, 38, 'conc'); box(-126.2, -125.9, 0, 2.4, 32, 36, 'black', { col: 0 }); });
     const W_ = (x, z) => x < -48 && z > -42 && z < 60, off = (x, z) => PAVE.every((p) => rd(x, z, p) > 1.2) && Math.hypot(x + 92, z) > 8 && rd(x, z, [-84, -72, 9, 19]) > 1 && Math.hypot(x + 98, z - 41) > 11 && line(x, z, TRAIL) > 2; const Bx = [-126, 126, -101, 101];
-    scatter(5, 420, ['oak', 'oak2', 'oak3', 'oak'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .75 : .05 : 0, .75, 1.15, 6.5); scatter(8, 260, ['bush', 'bush2'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .9 : .2 : 0, .8, 1.5, 2); scatter(11, 150, ['rock', 'rock2', 'rock3'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .8 : .08 : 0, .6, 1.9, 4, .15); scatter(14, 9000, ['grass', 'grass2'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .75 : .4 : 0, .8, 1.5); contDetail();
+    scatter(5, 420, ['oak', 'oak2', 'oak3', 'oak'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .75 : .05 : 0, .75, 1.15, 6.5); scatter(8, 260, ['bush', 'bush2'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .9 : .2 : 0, .8, 1.5, 2); scatter(11, 150, ['rock', 'rock2', 'rock3'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .8 : .08 : 0, .6, 1.9, 4, .15); scatter(14, 9000, ['grass', 'grass2'], Bx, (x, z) => off(x, z) ? W_(x, z) ? .75 : .4 : 0, .8, 1.5); contDetail(); airport2(K);
   },
 };
 const TRAIL = [[-62, -36], [-72, -18], [-80, -6], [-84, 8], [-72, 22], [-80, 34], [-92, 50], [-116, 34]];

@@ -25,4 +25,5 @@
   - [Earmuffs With Radio](https://sketchfab.com/3d-models/earmuffs-with-radio-9e308582b90746d986ec3999ab42a6d5)，Lassi Kaukonen（耳機）
 - 師大路地圖的道路和建築輪廓：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者，ODbL 授權；店名皆為虛構
 - 其他人物、動作、材質以 MakeHuman、Mesh2Motion、Poly Haven 的 CC0 素材為底
-- 槍、地圖、圖示、音效是程式產生；公司、人物、地名皆為虛構
+- 真槍聲剪自 [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)（CC0；Ben Jaszczak、Brian Nelson、Kevin Heras、Matthew Nanney）
+- 槍、地圖、圖示、其他音效是程式產生；公司、人物、地名皆為虛構

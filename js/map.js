@@ -211,7 +211,7 @@ export function T(x, z) { if (!Tz.on) return 0; const u = Math.min(Tz.w - 1.001,
 export function use(id) { // 選一張地圖：清掉舊的，把新地圖的設定倒進共用的容器
   if (cur?.id === id) return cur; const m = cur = MAPS[id]; setMap(id); TEX = TEXS[+NEW1]; furnLog.length = far.length = 0; for (const a of [walls, rooms, stops, cols, boxes, lamps, quads, sacks, inst, later, cyls, INDOOR, EXITS, CAMPS, SPAWNS, AREAS]) a.length = 0; for (const o of [geo, ZONES]) for (const k in o) delete o[k]; resetDetail(id); resetVeg(); packed = 0; off.y = 0; B.x = m.size[0]; B.z = m.size[1]; nav.w = B.x * 2; nav.h = B.z * 2; nav.G = null; PG.nx = B.x; PG.nz = B.z; Tz.on = 0; Tz.max = 0;
   if (m.height) { const mg = m.margin || 60; Tz.x0 = -B.x - mg; Tz.z0 = -B.z - mg; Tz.w = (B.x + mg) + 1; Tz.h = (B.z + mg) + 1; Tz.v = new Float32Array(Tz.w * Tz.h); for (let j = 0; j < Tz.h; j++) for (let i = 0; i < Tz.w; i++) { const y = Tz.v[j * Tz.w + i] = m.height(Tz.x0 + i * Tz.s, Tz.z0 + j * Tz.s); if (y > Tz.max) Tz.max = y; } Tz.on = 1; }
-  INDOOR.push(...m.indoor); EXITS.push(...m.exits.map((e) => ({ ...e, y: T(e.x, e.z) }))); CAMPS.push(...m.camps.map((c) => ({ ...c, p: [c.p[0], c.p[1] ?? T(c.p[0], c.p[2]), c.p[2]] }))); SPAWNS.push(...m.spawns); Object.assign(ZONES, m.zones); AREAS.push(...m.areas); return m;
+  INDOOR.push(...m.indoor); EXITS.push(...m.exits.map((e) => ({ ...e, y: e.y ?? T(e.x, e.z) }))); CAMPS.push(...m.camps.map((c) => ({ ...c, p: [c.p[0], c.p[1] ?? T(c.p[0], c.p[2]), c.p[2]] }))); SPAWNS.push(...m.spawns); Object.assign(ZONES, m.zones); AREAS.push(...m.areas); return m;
 }
 // 地形：每格一個四邊形，整片在光照貼圖上佔一大塊；頂點顏色就是草、土、岩石的顏色
 const TD = 5; function ground() {

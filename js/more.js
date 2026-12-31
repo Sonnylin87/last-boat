@@ -1,12 +1,13 @@
 // 改槍台、槍皮、展示櫃、好友、帳號搬家
 import { knifeTile } from './knives.js'; import { knifeIcon, knifeLook } from './blades.js';
-import { ITEMS, RC, RN, GUNS, MSLOT, MODIDS, SKINS, KSKINS, KNIVES, ODDS, PITY, modFits, modSlots } from './data.js';
+import { ITEMS, RC, RN, GUNS, MSLOT, MODIDS, SKINS, KSKINS, KNIVES, ODDS, PITY, MAPIDS, modFits, modSlots } from './data.js';
 import { S, save, packSave, readSave, setS, applyUp, treasure } from './state.js';
 import { D, val, gunOf, mk, add, del, stow, tidy } from './grid.js';
 import { net, esc, P2P } from './net.js';
 import { HEROES } from './heroes.js';
 import { ui, $, $$, fmt, toast, base, icon, fitMod, offMod, money } from './ui.js';
 import { openBench } from './bench.js';
+import { cleanRank, title, best } from './rank.js'; import { MAPS } from './map.js';
 const click = (f = 1100, v = .2) => ui.G.sfx.click(f, v), owns = (id) => !!S.skins?.[id];
 // ---------- 改槍台 ----------
 const guns = () => [...GUNS.map((k) => [S.eq[k], '身上']), ...S.bag.items.map((i) => [i, '背包']), ...S.safe.items.map((i) => [i, '安全箱']), ...S.stash.items.map((i) => [i, '倉庫'])].filter((q) => q[0] && D(q[0]).gun);
@@ -63,8 +64,9 @@ export function showTab(b) {
 const ago = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? '今天' : d < 2 ? '昨天' : d < 60 ? d + ' 天前' : '很久以前'; };
 export const friendsHTML = () => `<section class="fr"><h3>好友 ${S.fr.length ? `<small>${S.fr.length}</small>` : ''}</h3>${S.fr.length ? `<div class="scroll">${[...S.fr].sort((a, b) => b.t - a.t).map((f) => `<div class="mem"><b>${esc(f.n)}</b><span>${HEROES[f.h]?.n || ''}，一起玩 ${f.c} 次，${ago(f.t)}</span><div>${P2P && f.room && !net.up ? `<button data-fj="${f.id}">加入他的房間</button>` : ''}<button data-vf="${f.id}">看展示櫃</button>${ui.fd === f.id ? `<button data-fx="${f.id}" class="rd">確定刪除</button>` : `<button data-fd="${f.id}">刪除</button>`}</div></div>`).join('')}</div>` : '<p>一起進過同一個房間的人會自動留在這裡，下次不用再問房號。</p>'}${P2P && !net.up ? '<p>朋友要先開好房間，你才加得進去。</p>' : ''}</section>`;
 const me = () => (localStorage.lastboat_name || '玩家').slice(0, 8);
-export const hello = (to) => net.send(['me', S.uid, me(), S.hero, P2P ? S.room : '', S.show.filter(Boolean)], to);
-net.on.me = (i, id, n, h, room, sc) => {
+export const hello = (to) => net.send(['me', S.uid, me(), S.hero, P2P ? S.room : '', S.show.filter(Boolean), [S.rk.p, best(S.rk)]], to);
+net.on.me = (i, id, n, h, room, sc, rk) => {
+  const pr = net.peers.get(i); if (pr && Array.isArray(rk)) { const p = cleanRank({ p: rk[0] }).p; pr.rk = { p, t: title(p, typeof rk[1] === 'string' && MAPIDS.includes(rk[1]) ? rk[1] : '', MAPS) }; } // 對方的段位；舊版的人沒有這一欄
   if (!/^[a-z0-9]{10}$/.test(id) || id === S.uid) return; const f = S.fr.find((q) => q.id === id) || { id, c: 0, t: 0 }; if (!S.fr.includes(f)) { S.fr.push(f); if (S.fr.length > 60) S.fr.splice(S.fr.indexOf(S.fr.reduce((a, b) => b.t < a.t && b !== f ? b : a)), 1); }
   if (Date.now() - f.t > 36e5) f.c++; Object.assign(f, { n: String(n || '玩家').slice(0, 12), h: Object.hasOwn(HEROES, h) ? h : 'wind', room: /^\d{6}$/.test(room) ? room : '', t: Date.now(), sc: (Array.isArray(sc) ? sc : []).filter((k) => typeof k === 'string' && Object.hasOwn(ITEMS, k) && treasure(ITEMS[k])).slice(0, SLOT) }); save(); net.changed();
 };
