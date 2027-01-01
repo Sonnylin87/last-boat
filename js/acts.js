@@ -5,7 +5,7 @@ import * as M from './map.js';
 import { Foe } from './ai.js';
 import { FOE } from './data.js';
 import { Escape, SPOT } from './escape.js';
-import { tools } from './actkit.js'; import { HARBOR, AIRPORT } from './acts_a.js'; import { VALLEY, OLDTOWN } from './acts_b.js'; import { RESORT, SNOW } from './acts_c.js'; import { SHIDA } from './acts_d.js'; import { ROPE } from './acts_rope.js'; import { DAM } from './acts_dam.js'; import { GIANT } from './acts_giant.js'; import { STORM } from './acts_storm.js'; import { SCORE, score, soft } from './acts_snd.js';
+import { tools } from './actkit.js'; import { HARBOR, AIRPORT } from './acts_a.js'; import { VALLEY, OLDTOWN } from './acts_b.js'; import { RESORT, SNOW } from './acts_c.js'; import { SHIDA } from './acts_d.js'; import { ROPE } from './acts_rope.js'; import { DAM } from './acts_dam.js'; import { GIANT } from './acts_giant.js'; import { STORM } from './acts_storm.js'; import { MINE } from './acts_mine.js'; import { SEA } from './acts_sea.js'; import { SCORE, score, soft } from './acts_snd.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now() / 1000;
 const water = () => M.cur.env.water?.y ?? -99, UP = V(0, 1, 0);
 const WET = [.85, .92, .95];
@@ -41,7 +41,7 @@ export class Act extends Escape {
 Object.assign(Act.prototype, tools);
 
 const ACTS = {
-  ...HARBOR, ...AIRPORT, ...VALLEY, ...OLDTOWN, ...RESORT, ...SNOW, ...SHIDA, ...ROPE, ...DAM, ...GIANT, ...STORM,
+  ...HARBOR, ...AIRPORT, ...VALLEY, ...OLDTOWN, ...RESORT, ...SNOW, ...SHIDA, ...ROPE, ...DAM, ...GIANT, ...STORM, ...MINE, ...SEA,
   // ---------- 度假村水上飛機：沒有敵人、沒有爆炸。貼著海面衝過鏡頭 → 掛在浮筒上飛 → 貼著燈塔翻身掠過 ----------
   seaplane: { len: 6.7,
     init(A) { A.stick(); A.z0 = -36; },
