@@ -40,6 +40,7 @@ class Mate { // 欄位和玩家一樣，敵人可以直接拿來當目標
     this.p.x = damp(this.p.x, this.to.x, 14, dt); this.p.y = damp(this.p.y, this.to.y, 14, dt); this.p.z = damp(this.p.z, this.to.z, 14, dt); this.yaw += wrap(this.ny + Math.PI - this.yaw) * (1 - Math.exp(-16 * dt)); this.h = damp(this.h, this.th, 12, dt); this.lean = Math.abs(this.tl - this.lean) < .004 ? this.tl : damp(this.lean, this.tl, 20, dt); const e = this.lean * .5; this.eye.set(this.p.x + Math.cos(this.ny) * e, this.p.y + this.h - .08 - Math.abs(this.lean) * .07, this.p.z - Math.sin(this.ny) * e);
     if (!on) return;
     const by = this.down && this.car && coop.mates.get(this.car); if (by) { if (!this.rig.dead) this.rig.die(-1); this.rig.drape(by.p, by.yaw); return; } if (this.down && this.rig.dr) { if (this.car) return; this.p.copy(this.to); this.rig.lay(this.p, this.yaw); }
+    if (this.down && this.car === net.id && this.rig.dead) { this.rig.dr = 1; return; } // 我背著他：放下時要躺在新的位置
     if (this.down) { if (!this.rig.dead) { this.rig.o.position.copy(this.p); this.rig.fy = this.p.y; this.rig.die(-1); } this.rig.update(dt); return; } if (this.rig.dead) { this.rig.dead = this.rig.dr = 0; this.rig.o.rotation.set(0, this.yaw, 0); }
     if (this.v > .5 && (this.wt = (this.wt || 0) + this.v * dt) > (this.v > 4.6 ? 1.6 : 1)) { this.wt = 0; G.sfx.step(this.p, this.crouch ? .3 : this.v > 4.6 ? 1.3 : .8, G.surf(this.p)); }
     if (this.gun) Foe.prototype.show.call(this, dt, this.A, far, null, 0);
@@ -72,7 +73,7 @@ const pj = V(); coop.marks = (cam, hide) => { for (const m of coop.mates.values(
 const H = () => coop.role === 'host', all = (m) => { if (coop.role) net.send(m); };
 coop.foe = (f) => { if (H()) net.send(['foe', f.id, f.type, f.gid, f.sk, f.hm ? 1 : 0, r2(f.p.x), r2(f.p.y), r2(f.p.z), G.squads.indexOf(f.sq)]); };
 coop.foeShot = (f, dirs) => { if (H()) net.send(['fs', f.id, dirs.map((d) => Math.round(d * 1000) / 1000)]); };
-coop.foeDead = (f, from) => { if (H()) net.send(['dead', f.id, r2(from.x), r2(from.z)]); };
+coop.foeDead = (f, from) => { if (H()) net.send(['dead', f.id, r2(from.x), r2(from.z), f.hdd ? 1 : 0]); };
 coop.foeGone = (f) => { if (H()) net.send(['rmf', f.id]); };
 coop.say = (f, n) => { if (H()) net.send(['say', f.id, n]); };
 coop.boat = (t) => { if (H()) net.send(['boat', r2(t)]); };
@@ -105,7 +106,7 @@ on.p = raid(0, (i, x, y, z, yaw, pitch, h, lean, v, aim, rl, hp, st, gid, hr, ca
 on.ps = raid(0, (i, k, x, y, z, q) => { const m = mate(i); if (!m?.gun || !num(x, y, z) || !['pistol', 'smg', 'rifle', 'shotgun', 'dmr', 'sniper', 'mp', 'bullpup', 'battle', 'lmg', 'auto12'].includes(k)) return; const mz = m.gun.o.localToWorld(V(...m.gun.s.muz)); m.kick = 1; G.sfx.shot(k, m.p, q); if (!q) G.flash(mz); C.tracer(mz, V(x, y, z)); if (duel.on && P.alive) { const b = V(x, y, z).sub(m.eye), l = b.length() || 1, t = V().copy(P.eye).sub(m.eye).dot(b) / l; if (t > 0 && t < l && V().copy(m.eye).addScaledVector(b, t / l).distanceTo(P.eye) < 1.2) G.sfx.whiz(P.eye); } });
 on.cr = raid(0, (i, v) => { const m = mate(i); if (!m || !G.raid || !(P.down > 0)) return; if (v) { if (!P.car && m.alive && m.to.distanceTo(P.p) < 4) C.carried(m); } else if (P.car === i) C.dropped(); });
 on.out = raid(0, (i, win, ex) => { const m = mate(i); if (!m) return; const mine = win && G.raid && P.down > 0 && P.car === i; m.inRaid = m.alive = m.down = false; coop.team(); C.feed(`<b>${m.name}</b>${win ? '撤離成功' : '陣亡了'}`); if (mine) C.finish(true, { n: C.M.EXITS[ex]?.n || '撤離點', id: 'carry', by: m.name, x_: ex }); else if (win && C.M.EXITS[ex]) ride.off(ex, m); });
-on.pile = raid(0, (i, id, kind, w, h, items, x, y, z) => { if (!num(w, h, x, y, z) || typeof id !== 'string' || id[0] !== 'f' && id.split('_')[0] !== 'p' + i || id[0] === 'f' && i !== 1) return; const old = find(id); if (old) { if (!old.by) unpack(items, old.g); return; } const p = { id, t: kind === 'drop' ? 'drop' : 'body', n: label(kind, i), g: unpack(items, grid(Math.min(12, w), Math.min(12, h))), p: V(x, y, z) }; if (id[0] === 'f') p.foe = G.foes.find((f) => 'f' + f.id === id); else C.pileMesh(p); C.piles.push(p); });
+on.pile = raid(0, (i, id, kind, w, h, items, x, y, z) => { if (!num(w, h, x, y, z) || typeof id !== 'string' || id[0] !== 'f' && id.split('_')[0] !== 'p' + i || id[0] === 'f' && i !== 1) return; const old = find(id); if (old) { if (!old.by) unpack(items, old.g); return; } const p = { id, t: kind === 'drop' ? 'drop' : 'body', n: label(kind, i), g: unpack(items, grid(Math.min(12, w), Math.min(12, h))), p: V(x, y, z) }; if (id[0] === 'f') { p.foe = G.foes.find((f) => 'f' + f.id === id); if (p.foe) p.foe.pile = p; } else C.pileMesh(p); C.piles.push(p); });
 on.pin = raid(0, (i, x, y, z, foe) => { const m = mate(i); if (!m || !G.raid) return; C.setPing(i, num(x, y, z) ? V(x, y, z) : null, foe ? 1 : 0, m.name); });
 on.sk = raid(0, (i, k, x, y, z, a, b, c) => { const m = mate(i); if (!m || !G.raid && !H() || !Object.hasOwn(SKILLS, k) || !num(x, y, z, a) || SKILLS[k].throw && !num(b, c) || Math.hypot(x - m.to.x, z - m.to.z) > 8) return; C.skill(k, x, y, z, a, b, c); });
 on.sl = raid(0, (i) => { const m = mate(i); if (!m) return; m.kick = 4; G.sfx.noise(.14, .2, 2200, 'bandpass', .7, m.p); });
@@ -123,7 +124,7 @@ guest('foe', (id, type, gid, sk, hm, x, y, z, q) => { if (!Object.hasOwn(FOE, ty
 guest('s', (t, left, l) => { if (Math.abs(G.t - t) > .3) G.t = t; if (Math.abs(C.left - left) > .5) C.left = left; const by = new Map(G.foes.map((f) => [f.id, f])); for (const [id, x, y, z, yaw, pitch, st, a, v, rl] of l) { const f = by.get(id); if (f) { f.n = { x, y, z, yaw, a, v }; f.np = pitch; f.state = st ? 'fight' : 'patrol'; f.rl = rl; } } });
 guest('fs', (id, d) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead) return; const mz = f.gun.o.localToWorld(V(...f.gun.s.muz)); f.kick = 1; G.sfx.shot(f.gs.k, f.p); G.flash(mz); for (let i = 0; i + 2 < d.length; i += 3) G.bullet(f.eye, V(d[i], d[i + 1], d[i + 2]), mz, f, 1); });
 guest('hurt', (id, head, d) => { const f = G.foes.find((q) => q.id === id); if (f && P.alive && G.raid) C.hurt(f, head, d); });
-guest('dead', (id, x, z) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead) return; f.die({ x, z }); if (f.type === 'boss') C.bossDown(); });
+guest('dead', (id, x, z, hd) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead) return; f.die({ x, z }, hd === 1); if (f.type === 'boss') C.bossDown(); });
 guest('rmf', (id) => { const f = G.foes.find((q) => q.id === id); if (!f) return; f.remove(); G.foes = G.foes.filter((q) => q !== f); C.piles = C.piles.filter((p) => p.id !== 'f' + id || p.by === net.id); });
 guest('kill', (type, hd) => { if (Object.hasOwn(FOE, type)) C.credit(type, hd); });
 guest('say', (id, n) => { const f = G.foes.find((q) => q.id === id); if (f) C.speak(f, n); });

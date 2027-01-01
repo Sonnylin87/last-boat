@@ -41,6 +41,7 @@ function skinMat(m, k) {
     { vec3 w = pow(abs(normalize(vSn)), vec3(5.)); w /= w.x + w.y + w.z; vec3 q = vSk * 4.6 + .37; vec3 p = texture2D(tSk, q.zy).rgb * w.x + texture2D(tSk, q.zx).rgb * w.y + texture2D(tSk, q.xy).rgb * w.z; float l = dot(diffuseColor.rgb, vec3(.333)), k = 1. - smoothstep(.72, .88, metalnessFactor) * .9; diffuseColor.rgb = mix(diffuseColor.rgb, p * clamp(.62 + l * 5., .7, 1.3), k); metalnessFactor = mix(metalnessFactor, ${r > 3 ? '.35' : '.08'}, k); roughnessFactor = mix(roughnessFactor, ${r > 3 ? '.3' : '.48'}, k); }`); }; q.customProgramCacheKey = () => 'skin' + (r > 3 ? 1 : 0); return q;
 }
 // lo＝敵人手上和地上用的簡化版；mods＝{ muz:'sup', … }
+export const looseMag = (id) => M[id]?.mag?.clone() || null; // 別人換彈時拿在手上的彈匣（遠看的簡化槍沒有分開的彈匣）
 export function gun(id, lo, mods, skin) { const o = gun_(id, lo, mods); if (id === 'knife') { const [t, k] = readLook(skin); if (t) o.o = buildKnife(t, k); else if (k) o.o.traverse((m) => { if (m.isMesh) m.material = knifeMat(m.material, k); }); } if (skin && Object.hasOwn(SKINS, skin) && id !== 'knife') { const own = new Set(Object.values(M[id]).map((m) => m.material)); o.o.traverse((m) => { if (m.isMesh && m.material.map && own.has(m.material)) m.material = skinMat(m.material, skin); }); } return o; }
 function gun_(id, lo, mods) {
   if (id === 'knife') return { o: mod('knife'), mag: new THREE.Group(), bolt: null, s: SPEC.knife, id };

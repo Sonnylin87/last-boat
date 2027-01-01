@@ -1,6 +1,6 @@
 // 寫實人物：動作混合、雙手持槍（反向運動）、防彈背心與頭盔、倒地
 import * as THREE from 'three';
-import { gait, legs } from './gait.js';
+import { gait, legs, stance, sway } from './gait.js'; import { Ragdoll } from './ragdoll.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { shade, studio } from './map.js'; import { wrapGrip } from './hands.js';
@@ -55,15 +55,15 @@ export class Rig {
       const h = s.hold; const kl = this.kl; this.arm('r', P(...h.w), R(...h.f), R(0, 0, 1), kl ? kl.pr : R(...h.p)); const wr = this.hs && kl && G.userData.rev; if (wr) wrapGrip(this, G, spin, Rig.WG); else this.curl('r', kl?.cr ?? h.c, kl?.ci ?? h.c); for (const [n, x, y, z] of wr ? Rig.WG.t : h.t) aim(this.b[n + '_r'], this.b[n === 'thumb_01' ? 'thumb_02_r' : 'thumb_03_r'].getWorldPosition(V()), P(x, y, z)); spin(this.b.thumb_03_r, q3.setFromAxisAngle(R(0, 0, 1), h.b));
       if (lo) this.left(lo, fist, P, R, fingers, r); else if (kl) { this.arm('l', kl.w, kl.f, kl.s, kl.pl); if (fingers) { this.curl('l', kl.c, kl.lc ?? kl.c * .7); if (kl.fan) this.fan('l', kl.fan); } } return;
     }
-    this.arm('r', P(.03, -.045, .085), R(-.12, .12, -1), R(0, -1, -.12), R(.8, -1, .3)); if (fingers) this.curl('r', 1.05, .5);
+    const rh = this.rh || [0, 0, 0]; this.arm('r', P(.03 + rh[0], -.045 + rh[1], .085 + rh[2]), R(-.12, .12, -1), R(0, -1, -.12), R(.8, -1, .3)); if (fingers) this.curl('r', 1.05, .5);
     const fp = lo || s.fore; if (s.pistol && !lo) { this.arm('l', P(-.05, -.07, .06), R(.45, .12, -1), R(.1, -1, -.1), R(-.8, -1, .3)); if (fingers) this.curl('l', 1.0); } else { this.left(fp, lo ? fist : +!!s.vg, P, R, fingers, r); }
   }
   play(n) { this.cur = this.a[n] ? n : n === 'sprint' ? 'jog' : 'idle'; }
   // dir＝移動方向和面對方向差幾度（弧度）；腳步由 gait.js 用算的，不用動作檔
   update(dt, v = 0, dir = 0) {
-    if (this.dead) return this.fall(dt); for (const n in this.a) { const t = n === this.cur ? 1 : 0, w = this.w[n] = damp(this.w[n] ?? t, t, 9, dt); this.a[n].setEffectiveWeight(w < .01 ? 0 : w); if (n === 'walk') this.a[n].timeScale = Math.min(2, Math.max(.6, v / 1.35)); if (n === 'jog') this.a[n].timeScale = Math.min(1.5, Math.max(.7, v / 2.9)); if (n === 'sprint') this.a[n].timeScale = this.full && v > .5 ? v / 7.4 : 1; }
+    if (this.dead) return this.fall(dt); if (this.rd) { this.rd.restore(); this.rd = null; } for (const n in this.a) { const t = n === this.cur ? 1 : 0, w = this.w[n] = damp(this.w[n] ?? t, t, 9, dt); this.a[n].setEffectiveWeight(w < .01 ? 0 : w); if (n === 'walk') this.a[n].timeScale = Math.min(2, Math.max(.6, v / 1.35)); if (n === 'jog') this.a[n].timeScale = Math.min(1.5, Math.max(.7, v / 2.9)); if (n === 'sprint') this.a[n].timeScale = this.full && v > .5 ? v / 7.4 : 1; }
     // 動畫沒動到的骨頭不會自己歸位，全部先還原再疊上彎腰、歪頭、握拳，免得越彎越多（漏掉手指時，隊友拿刀十幾秒模型就會炸開、滿畫面亂閃）
-    this.bs ||= Object.values(this.b).map((o) => [o, o.quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); legs(this, 0); this.mx.update(dt); legs(this, 1); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true); if (!this.full) gait(this, dt, v, dir); // full＝整套用動作檔（撤離動畫的衝刺），腿不要再用算的
+    this.bs ||= Object.values(this.b).map((o) => [o, o.quaternion.clone()]); for (const [o, q] of this.bs) o.quaternion.copy(q); legs(this, 0); this.mx.update(dt); legs(this, 1); for (const [o, q] of this.bs) q.copy(o.quaternion); this.ap ||= ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map((n) => [n, this.b[n].quaternion.clone()]); for (const [n, q] of this.ap) q.copy(this.b[n].quaternion); this.o.updateMatrixWorld(true); if (!this.full) { if (this.st !== undefined) stance(this, dt); gait(this, dt, v, dir); if (this.st !== undefined) sway(this, dt, v, dir); } // full＝整套用動作檔（撤離動畫的衝刺），腿不要再用算的
   }
   bend(n, ax, r) { spin(this.b[n], q3.setFromAxisAngle(ax, r)); }
   // 側身探頭：頭往右（負的往左）移 x 公尺，和本人鏡頭的位置一致；骨盆帶一點、其餘靠脊椎，腳留在原地。回傳上半身歪了幾度（弧度）
@@ -73,11 +73,11 @@ export class Rig {
     let t = 0; for (let i = 0; i < 4; i++) { const h = this.pos('head', V()), k = Math.max(-.9 - t, Math.min(.9 - t, (x - h.clone().sub(h0).dot(R)) / Math.max(.3, h.y - this.pos('spine_01', V()).y))); t += k; this.bend('spine_01', F, k * .5); this.bend('spine_02', F, k * .3); this.bend('spine_03', F, k * .2); this.bend('neck_01', F, -k * .5); }
     this.o.updateMatrixWorld(true); return a + t;
   }
-  die(dir) { this.dead = .001; this.dir = dir; this.y0 = this.o.rotation.y; this.rest = {}; for (const n of [...TORSO, 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'foot_l', 'foot_r']) this.rest[n] = this.b[n].quaternion.clone(); const r = () => Math.random(); this.pose = { spine_01: -.1 + r() * .1, spine_03: r() * .05, neck_01: -.3 + r() * .32, thigh_l: -.2 - r() * .7, thigh_r: -r() * .5, calf_l: .3 + r() * 1, calf_r: .2 + r() * .7 };
+  die(dir, hit) { this.rd = new Ragdoll(this, hit); this.dead = .001; this.dir = dir; this.y0 = this.o.rotation.y; this.rest = {}; for (const n of [...TORSO, 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'foot_l', 'foot_r']) this.rest[n] = this.b[n].quaternion.clone(); const r = () => Math.random(); this.pose = { spine_01: -.1 + r() * .1, spine_03: r() * .05, neck_01: -.3 + r() * .32, thigh_l: -.2 - r() * .7, thigh_r: -r() * .5, calf_l: .3 + r() * 1, calf_r: .2 + r() * .7 };
     if (dir > 0) this.pose = { spine_01: .02 + r() * .05, spine_03: .02 + r() * .05, neck_01: .05 + r() * .12, thigh_l: r() * .06, thigh_r: r() * .06, calf_l: -.3 + r() * .5, calf_r: -.3 + r() * .2, foot_l: 1.15, foot_r: 1.15 }; // 往前趴：腿往後伸，不能往前彎，不然會插進地裡
     this.tp = dir < 0 && this.bs ? this.bs.filter(([o]) => TORSO.includes(o.name)) : []; } // 往後倒：上半身要放直回去的角度
   fall(dt) {
-    if (this.dead >= 1) return; this.dead = Math.min(1, this.dead + dt * 1.55); const t = this.dead, k = t < .75 ? (t / .75) ** 2.2 : 1 - Math.sin((t - .75) / .25 * Math.PI) * .035, r = this.dir > 0 ? 1.5 : -1.52; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.slerp(q, Math.min(1, t * 1.6)); for (const [o, q] of this.tp) o.quaternion.slerp(q, Math.min(1, t * 1.6)); this.o.rotation.set(0, this.y0, 0); this.o.updateMatrixWorld(true);
+    if (this.dead >= 1) return; if (this.rd) { this.dead = this.rd.tick(dt) ? 1 : Math.min(.98, this.dead + dt * .2); return; } this.dead = Math.min(1, this.dead + dt * 1.55); const t = this.dead, k = t < .75 ? (t / .75) ** 2.2 : 1 - Math.sin((t - .75) / .25 * Math.PI) * .035, r = this.dir > 0 ? 1.5 : -1.52; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.slerp(q, Math.min(1, t * 1.6)); for (const [o, q] of this.tp) o.quaternion.slerp(q, Math.min(1, t * 1.6)); this.o.rotation.set(0, this.y0, 0); this.o.updateMatrixWorld(true);
     const x = V().set(Math.cos(this.y0), 0, -Math.sin(this.y0)), z = V().set(Math.sin(this.y0), 0, Math.cos(this.y0)); for (const n in this.pose) this.bend(n, x, this.pose[n] * k); for (const [s, u] of [['l', 1], ['r', -1]]) this.bend('upperarm_' + s, z, u * .5 * k); this.o.rotateX(r * k); this.o.position.y = this.fy + .1 * k; this.o.updateMatrixWorld(true);
     if (this.dir > 0) { let up = -9; for (const n in PRONE) up = Math.max(up, this.fy + PRONE[n] - this.pos(n, x).y); this.o.position.y += up * k; this.o.updateMatrixWorld(true); } // 依身體厚度墊到剛好貼地
     else for (const s of 'lr') { for (const [n, m, h] of SUPINE) this.lift(n + '_' + s, m + '_' + s, h * k); for (let i = 0; i < 3; i++) { let m = null, y = 1e9; for (const n of TIPS) { const q = this.pos(n + '_' + s, x).y; if (q < y) y = q, m = n; } this.lift('hand_' + s, m + '_' + s, .025 * k); } } // 仰躺：手臂、手掌、小腿攤在地面上
@@ -86,10 +86,10 @@ export class Rig {
   lift(n, m, h) { const S = this.pos(n, V()), T = this.pos(m, V()), y = this.fy + h; if (T.y >= y) return; const D = T.clone().sub(S), L = D.length(), dy = Math.min(L * .95, y - S.y), f = Math.hypot(D.x, D.z), g = Math.sqrt(Math.max(0, L * L - dy * dy)) / Math.max(f, 1e-4); aim(this.b[n], T, V().set(S.x + D.x * g, S.y + dy, S.z + D.z * g)); }
   // 被背著：面朝下橫掛在背的人肩上；放下時直接躺平
   drape(p, yaw) {
-    const o = this.o; if (!this.dr) { if (!this.rest) this.die(-1); this.dr = 1; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.copy(q); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true); const x = V().set(1, 0, 0); for (const [n, a] of [['spine_01', .4], ['spine_03', .35], ['neck_01', .3], ['thigh_l', -.75], ['thigh_r', -.6], ['calf_l', .35], ['calf_r', .5], ['upperarm_l', -1.1], ['upperarm_r', -1.3]]) this.bend(n, x, a); }
+    const o = this.o; if (!this.dr) { if (!this.rest) this.die(-1); if (this.rd) { this.rd.restore(); this.rd = null; } this.dr = 1; for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); for (const [n, q] of this.ap || []) this.b[n].quaternion.copy(q); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true); const x = V().set(1, 0, 0); for (const [n, a] of [['spine_01', .4], ['spine_03', .35], ['neck_01', .3], ['thigh_l', -.75], ['thigh_r', -.6], ['calf_l', .35], ['calf_r', .5], ['upperarm_l', -1.1], ['upperarm_r', -1.3]]) this.bend(n, x, a); }
     o.rotation.set(0, yaw + Math.PI / 2, 0); o.rotateX(1.5); const u = V().set(0, 1, 0).applyQuaternion(o.quaternion); o.position.set(p.x - Math.sin(yaw) * .12, p.y + 1.5, p.z - Math.cos(yaw) * .12).addScaledVector(u, -1.02); o.updateMatrixWorld(true);
   }
-  lay(p, yaw) { this.dr = 0; this.dead = .99; this.y0 = yaw; this.fy = p.y; this.o.position.copy(p); this.fall(.1); }
+  lay(p, yaw) { if (this.rd) { this.rd.restore(); this.rd = null; } this.dr = 0; this.dead = .99; this.y0 = yaw; this.fy = p.y; this.o.position.copy(p); this.fall(.1); }
   pos(n, v) { return this.b[n].getWorldPosition(v); }
 }
 // 左手夾護木：f 手指方向、p 掌心方向、d 掌心到中心的距離、l 手腕到中心、y 護木中心比握點高多少、c 手指彎多少、e 手肘偏向、t 拇指兩節指向
