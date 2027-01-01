@@ -305,11 +305,11 @@ function start(data) { // data：隊員收到房主的開局資料
 }
 // ---------- 小隊 ----------
 function enlist(q) { const t = q.q.shift(), k = q.mem.length, [x, y, z] = q.c.p, sk = pick(FOE[t].sk), n = M.nodeAt({ x: x + [0, 1.5, -1.3][k], y, z: z + [0, .7, 1.1][k] }), f = new Foe(G, t, q, chars[sk], [n.x, n.y, n.z]); f.sk = sk; q.mem.push(f); G.foes.push(f); q.at = 0; coop.foe(f); }
-function squads() { // 全隊陣亡後過一陣子，在同一個重生點補一隊；玩家看得到或太近就先等
+function squads() { // 每隊一局只來一次，倒下就不再補；at 有值＝還沒進場的晚到隊，玩家看得到或太近就先等
   for (const q of G.squads) {
     if (q.q.length) { enlist(q); return; } if (q.mem.some((f) => !f.dead)) { if (!q.stay && G.t > q.roam) { q.roam = G.t + rnd(60, 130); const c = pick(G.squads.filter((o) => !o.stay && Math.hypot(o.c.p[0] - q.c.p[0], o.c.p[2] - q.c.p[2]) < (M.cur.id === 'harbor' ? 58 : 80))).c; q.zone = q.zone !== q.c.z && Math.random() < .5 ? q.c.z : c.z; q.ptT = 0; } continue; }
-    if (!q.at) { q.at = G.t + G.mode.back; q.zone = q.c.z; continue; } if (G.t < q.at) continue; q.at = G.t + 2; const p = V(...q.c.p); p.y += 1.5;
-    if ([P, ...G.mates].some((h) => (h !== P || G.raid) && (h.p.distanceTo(p) < 40 || M.clear(h.eye, p))) || G.foes.some((f) => !f.dead && f.p.distanceTo(p) < 12)) continue; const bossDown = q.mem.some((f) => f.type === 'boss'); q.mem = []; q.ptT = 0; q.q = q.types.filter((t) => t !== 'boss' || !bossDown);
+    if (!q.at || G.t < q.at) continue; q.at = G.t + 2; const p = V(...q.c.p); p.y += 1.5;
+    if ([P, ...G.mates].some((h) => (h !== P || G.raid) && (h.p.distanceTo(p) < 40 || M.clear(h.eye, p))) || G.foes.some((f) => !f.dead && f.p.distanceTo(p) < 12)) continue; q.ptT = 0; q.q = [...q.types];
   }
 }
 function clean() { endIntro(); ride.reset(); resetFeel(); sfx.rain(0); opening = null; thF = null; thT = 0; coop.clear(); clearSkills(); pings.clear(); for (const f of G.foes) f.remove(); G.foes = []; G.squads = []; for (const p of piles) if (p.m) { scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); } piles = []; $('#arcs').innerHTML = ''; $('#feed').innerHTML = ''; zones.forEach((z) => { z.visible = false; }); }

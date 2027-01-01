@@ -122,7 +122,7 @@ export const UPG = {
   hand: { n: '搜索訓練', d: ['標準速度', '快 20%', '快 40%', '快 55%'], c: [6000, 18000, 45000], v: [1, .8, .6, .45] },
   body: { n: '體能訓練', d: ['體力 100', '體力 125', '體力 150', '體力 180'], c: [5000, 15000, 40000], v: [100, 125, 150, 180] },
 };
-export const MODES = { easy: { n: '普通行動', d: '敵人較少、反應較慢', fee: 0, hp: 1, dmg: .4, react: 1.5, loot: 1, time: 720, per: 1900, gang: .8, back: 150 }, hard: { n: '機密行動', d: '敵人更強更多，稀有物資機率大增，入場費 5,000', fee: 5000, hp: 1.2, dmg: .66, react: .95, loot: 2.4, time: 660, per: 1540, gang: .35, back: 110 } };
+export const MODES = { easy: { n: '普通行動', d: '敵人較少、反應較慢', fee: 0, hp: 1, dmg: .4, react: 1.5, loot: 1, time: 720, per: 1900, gang: .8 }, hard: { n: '機密行動', d: '敵人更強更多，稀有物資機率大增，入場費 5,000', fee: 5000, hp: 1.2, dmg: .66, react: .95, loot: 2.4, time: 660, per: 1540, gang: .35 } };
 // 敵人：sk 角色模型、g 可能武器、ar 護甲、sp 散布倍率
 export const FOE = {
   scav: { n: '拾荒者', sk: ['scav1', 'scav2'], hp: 75, g: ['p9', 'p9', 'bee', 'sea', 'crab'], ar: 0, sp: 1.6, xp: 1 }, guard: { n: '保全', sk: ['guard1', 'guard2'], hp: 95, g: ['bee', 'k4', 'bee', 'k4', 'eel', 'clam'], ar: 35, vest: 1, sp: 1.15 },
