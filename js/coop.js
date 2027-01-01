@@ -73,7 +73,7 @@ const pj = V(); coop.marks = (cam, hide) => { for (const m of coop.mates.values(
 const H = () => coop.role === 'host', all = (m) => { if (coop.role) net.send(m); };
 coop.foe = (f) => { if (H()) net.send(['foe', f.id, f.type, f.gid, f.sk, f.hm ? 1 : 0, r2(f.p.x), r2(f.p.y), r2(f.p.z), G.squads.indexOf(f.sq)]); };
 coop.foeShot = (f, dirs) => { if (H()) net.send(['fs', f.id, dirs.map((d) => Math.round(d * 1000) / 1000)]); };
-coop.foeDead = (f, from) => { if (H()) net.send(['dead', f.id, r2(from.x), r2(from.z), f.hdd ? 1 : 0]); };
+coop.foeDead = (f, from) => { if (H()) net.send(['dead', f.id, r2(from.x), r2(from.z), f.hdd ? 1 : 0, r2(f.p.x), r2(f.p.y), r2(f.p.z)]); };
 coop.foeGone = (f) => { if (H()) net.send(['rmf', f.id]); };
 coop.say = (f, n) => { if (H()) net.send(['say', f.id, n]); };
 coop.boat = (t) => { if (H()) net.send(['boat', r2(t)]); };
@@ -124,7 +124,7 @@ guest('foe', (id, type, gid, sk, hm, x, y, z, q) => { if (!Object.hasOwn(FOE, ty
 guest('s', (t, left, l) => { if (Math.abs(G.t - t) > .3) G.t = t; if (Math.abs(C.left - left) > .5) C.left = left; const by = new Map(G.foes.map((f) => [f.id, f])); for (const [id, x, y, z, yaw, pitch, st, a, v, rl] of l) { const f = by.get(id); if (f) { f.n = { x, y, z, yaw, a, v }; f.np = pitch; f.state = st ? 'fight' : 'patrol'; f.rl = rl; } } });
 guest('fs', (id, d) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead) return; const mz = f.gun.o.localToWorld(V(...f.gun.s.muz)); f.kick = 1; G.sfx.shot(f.gs.k, f.p); G.flash(mz); for (let i = 0; i + 2 < d.length; i += 3) G.bullet(f.eye, V(d[i], d[i + 1], d[i + 2]), mz, f, 1); });
 guest('hurt', (id, head, d) => { const f = G.foes.find((q) => q.id === id); if (f && P.alive && G.raid) C.hurt(f, head, d); });
-guest('dead', (id, x, z, hd) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead) return; f.die({ x, z }, hd === 1); if (f.type === 'boss') C.bossDown(); });
+guest('dead', (id, x, z, hd, px, py, pz) => { const f = G.foes.find((q) => q.id === id); if (!f || f.dead) return; if (num(px, py, pz) && f.p.distanceTo(f1.set(px, py, pz)) > 1) f.p.copy(f1); /* 剛卡頓過、還沒追上：用房主那邊的位置倒 */ f.die({ x, z }, hd === 1); if (f.type === 'boss') C.bossDown(); });
 guest('rmf', (id) => { const f = G.foes.find((q) => q.id === id); if (!f) return; f.remove(); G.foes = G.foes.filter((q) => q !== f); C.piles = C.piles.filter((p) => p.id !== 'f' + id || p.by === net.id); });
 guest('kill', (type, hd) => { if (Object.hasOwn(FOE, type)) C.credit(type, hd); });
 guest('say', (id, n) => { const f = G.foes.find((q) => q.id === id); if (f) C.speak(f, n); });
